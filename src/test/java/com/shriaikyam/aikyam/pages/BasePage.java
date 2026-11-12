@@ -83,12 +83,20 @@ public abstract class BasePage {
                         + predicateLiteral(title) + ")");
     }
 
-    /** The back button `.aikyamSystemNavBar` puts on the navigation bar. It is icon-only with
-     * the accessibility label "Back"; scoping to the bar keeps a "Back" button elsewhere on
-     * screen from matching. */
-    public static By navBarBack() {
-        return AppiumBy.iOSClassChain(
-                "**/XCUIElementTypeNavigationBar/XCUIElementTypeButton[`name == 'Back' OR label == 'Back'`]");
+    /** The identifier, or the back button `.aikyamSystemNavBar` puts on the navigation bar.
+     * That button is icon-only: label "Back", name the SF Symbol ("chevron.backward").
+     *
+     * Not scoped to XCUIElementTypeNavigationBar: in the tree XCUITest reports (seen on an
+     * iOS 18.6 simulator) this toolbar button is not a descendant of the NavigationBar
+     * element - the bar holds only its title - so a class chain through the bar matches
+     * nothing. Matching the "Back" label is what {@link #navigateBack(IOSDriver)} already
+     * relies on; callers pair it with waitForAnyVisible/tapFirstVisible, which skip
+     * non-displayed matches. The identifier branch keeps a build that still sets e.g.
+     * `hundi.back` working. English only, like {@link #idOrLabel}. */
+    public static By idOrNavBarBack(String identifier) {
+        return AppiumBy.iOSNsPredicateString(
+                "name == " + predicateLiteral(identifier)
+                        + " OR (type == 'XCUIElementTypeButton' AND label == 'Back')");
     }
 
     protected By textContains(String value) {
