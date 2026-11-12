@@ -49,16 +49,16 @@ public class BookSevaPage extends BasePage {
     // comment. Never tap this from a test.
     private final By proceedToPaymentAction = id("hundi.review.proceed");
     private final By amountBreakdownLabel = id("hundi.review.breakdown");
-    private final By paymentReviewBack = id("hundi.review.back");
+    private final By paymentReviewBack = navBarBack();
 
     // Hundi Donation screen (BookSevaView) - reached from a temple row's "Hundi" button on
     // the Sevas list. Fields in order: 0=amount (HundiDonationAmountField), then the
     // HundiLabeledField TextFields 1=name of person, 2=occasion, 3=PAN number, 4=name on
     // PAN card.
     private final By hundiEntryAction = id("sevas.hundi");
-    private final By hundiScreenTitle = id("hundi.title");
+    private final By hundiScreenTitle = idOrNavBarTitle("hundi.title", "Hundi");
     private final By hundiAmountField = id("hundi.amount");
-    private final By hundiBack = id("hundi.back");
+    private final By hundiBack = navBarBack();
     private final By hundiDonateAction = id("hundi.donate");
     private final By hundiInvalidAmountError = textContains("Please enter a valid amount");
     private final By hundiAmountRequiredError = textContains("Please enter donation amount");

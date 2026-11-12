@@ -70,6 +70,27 @@ public abstract class BasePage {
                         + predicateLiteral(label) + ")");
     }
 
+    /** A screen title on the system navigation bar. Screens that moved to the app's
+     * `.aikyamSystemNavBar(title:)` (Hundi, Review & Pay, Edit Profile) and the Music and
+     * Events tab roots no longer draw their own header, so there is no view to carry the
+     * old `*.title` identifier. XCUITest names the bar after its title, so the bar itself
+     * is the stable handle. The identifier branch stays so an older build still matches.
+     * Like {@link #idOrLabel}, the title is the English string. */
+    public static By idOrNavBarTitle(String identifier, String title) {
+        return AppiumBy.iOSNsPredicateString(
+                "name == " + predicateLiteral(identifier)
+                        + " OR (type == 'XCUIElementTypeNavigationBar' AND name == "
+                        + predicateLiteral(title) + ")");
+    }
+
+    /** The back button `.aikyamSystemNavBar` puts on the navigation bar. It is icon-only with
+     * the accessibility label "Back"; scoping to the bar keeps a "Back" button elsewhere on
+     * screen from matching. */
+    public static By navBarBack() {
+        return AppiumBy.iOSClassChain(
+                "**/XCUIElementTypeNavigationBar/XCUIElementTypeButton[`name == 'Back' OR label == 'Back'`]");
+    }
+
     protected By textContains(String value) {
         String v = predicateLiteral(value);
         return AppiumBy.iOSNsPredicateString(
