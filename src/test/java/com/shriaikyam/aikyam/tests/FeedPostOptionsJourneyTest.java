@@ -5,7 +5,6 @@ import com.shriaikyam.aikyam.pages.FeedPage;
 import com.shriaikyam.aikyam.pages.HomePage;
 import org.junit.After;
 import org.junit.Assert;
-import org.junit.Assume;
 import org.junit.Before;
 import org.junit.FixMethodOrder;
 import org.junit.Test;
@@ -19,10 +18,9 @@ import org.junit.runners.MethodSorters;
  * signal TC362 sent for the same top post. Both send real affinity signals for the test
  * account on the dev backend, so run them against dev only.
  *
- * TC364 is for iOS PR #704 (Hide all posts from this account), which was closed without
- * merging, so the option is not on the app's main. The test skips, naming #704, until the
- * option is offered; it then only checks the option is there, because hiding an account
- * cannot be undone from the app (no unhide, as on Android).
+ * There is no test for iOS PR #704 (Hide all posts from this account): it was closed without
+ * merging. Add one if #704 comes back; it should only check the option is offered, since
+ * hiding an account cannot be undone from the app.
  *
  * Needs an app build from iOS main with #947 (the feed.post.* identifiers).
  */
@@ -31,7 +29,6 @@ public class FeedPostOptionsJourneyTest extends BaseTest {
 
     private static final String SHOW_LESS = "Show less of these posts";
     private static final String SHOW_MORE = "Show more of such posts";
-    private static final String HIDE_ACCOUNT = "Hide all posts from this account";
 
     private FeedPage feed;
 
@@ -84,14 +81,5 @@ public class FeedPostOptionsJourneyTest extends BaseTest {
                 feed.isPostOptionsSheetVisible());
         Assert.assertEquals("The post should stay in the feed after Show more (nothing shifts up)",
                 before, feed.captureFeedState());
-    }
-
-    @Test
-    public void TC364_Hide_Account_Option_Offered_On_Others_Post() {
-        openVisitorMenu();
-
-        Assume.assumeTrue("Needs aikyam-devotee-ios#704 (closed, not merged): '" + HIDE_ACCOUNT
-                + "' is not offered on this build", feed.isPostOptionVisible(HIDE_ACCOUNT));
-        Assert.assertTrue("The menu should close without acting", feed.dismissPostOptionsSheet());
     }
 }

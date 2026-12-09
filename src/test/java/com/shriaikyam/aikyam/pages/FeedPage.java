@@ -42,7 +42,6 @@ public class FeedPage {
     // Only rendered on someone else's post (PostOptionsPolicy hides it on own posts in the feed).
     private final By moreOptionsAction = AppiumBy.accessibilityId("feed.post.more");
     private final By authorHeader = AppiumBy.accessibilityId("feed.post.author");
-    private final By profileAvatarAction = AppiumBy.accessibilityId("header.account");
     private final By createPostAction = AppiumBy.accessibilityId("feed.createPost");
     private final By cancelAction = BasePage.byExactText("Cancel");
     private final By unsaveDialogAction = AppiumBy.iOSNsPredicateString("label BEGINSWITH 'Unsave'");
@@ -236,12 +235,8 @@ public class FeedPage {
         return pageSource != null && pageSource.contains(value);
     }
 
-    /** A row of the open post options menu, by its English label: PostOptionsMenu rows set
-     * no accessibilityIdentifier, so the visible copy is the only handle. */
-    public boolean isPostOptionVisible(String label) {
-        return !visibleElements(BasePage.byExactText(label)).isEmpty();
-    }
-
+    /** Taps a row of the open post options menu by its English label: PostOptionsMenu rows
+     * set no accessibilityIdentifier, so the visible copy is the only handle. */
     public boolean tapPostOption(String label) {
         List<WebElement> rows = visibleElements(BasePage.byExactText(label));
         if (rows.isEmpty()) {
@@ -271,11 +266,6 @@ public class FeedPage {
             }
         }
         return false;
-    }
-
-    /** Taps the top-bar avatar, which opens the account/settings hub. */
-    public boolean openOwnProfile() {
-        return tapFirstVisible(profileAvatarAction);
     }
 
     public boolean openCreatePost() {
