@@ -187,9 +187,12 @@ public class TempleAdminTest extends BaseTest {
         Assert.assertTrue("The profile should be showing again", admin.waitUntil(admin::isBackOnProfileWithHistory));
         Assert.assertTrue("The marker should be gone from the profile",
                 admin.waitUntil(() -> !admin.profileHistoryContains(MARKER.trim())));
-        String opening = original.strip().lines().findFirst().orElse("");
-        opening = opening.substring(0, Math.min(20, opening.length()));
-        Assert.assertTrue("The profile should show the original history again ('" + opening + "...')",
-                opening.isEmpty() || admin.profileHistoryContains(opening));
+        // The whole text, not just its opening: reopen the editor and compare what was saved.
+        Assert.assertTrue("Edit Temple History should reopen to check the restore", admin.openEditHistory());
+        Assert.assertTrue("The editor should show", admin.isEditHistoryScreenOpen());
+        String restored = admin.historyText();
+        admin.leaveEditorWithoutSaving();
+        Assert.assertEquals("The temple's history should be restored exactly",
+                original.strip(), restored == null ? null : restored.strip());
     }
 }

@@ -65,6 +65,13 @@ public abstract class BasePage {
      * there makes resetToHome()/relaunchApp() believe they are home, and
      * restorePersonalAccountIfOnTemple() open Settings on the wrong screen (review
      * finding 2). The identifier branch stays unscoped - an identifier is already unique. */
+    public static By idOrLabel(String identifier, String label) {
+        return AppiumBy.iOSNsPredicateString(
+                "name == " + predicateLiteral(identifier)
+                        + " OR (type == 'XCUIElementTypeButton' AND label == "
+                        + predicateLiteral(label) + ")");
+    }
+
     /** A tab button: the custom bar's identifier, or (on the native iOS 26+ TabView bar,
      * whose buttons carry only the title) a button with that title inside the system tab
      * bar. Unlike {@link #idOrLabel}, no other button with the same label can match. */
@@ -73,13 +80,6 @@ public abstract class BasePage {
                 AppiumBy.accessibilityId(identifier),
                 AppiumBy.iOSClassChain("**/XCUIElementTypeTabBar/**/XCUIElementTypeButton[`label == "
                         + predicateLiteral(title) + "`]"));
-    }
-
-    public static By idOrLabel(String identifier, String label) {
-        return AppiumBy.iOSNsPredicateString(
-                "name == " + predicateLiteral(identifier)
-                        + " OR (type == 'XCUIElementTypeButton' AND label == "
-                        + predicateLiteral(label) + ")");
     }
 
     /** A screen title on the system navigation bar. Screens that moved to the app's
