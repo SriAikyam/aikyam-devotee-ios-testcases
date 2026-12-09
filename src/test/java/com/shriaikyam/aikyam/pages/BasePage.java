@@ -71,7 +71,7 @@ public abstract class BasePage {
     }
 
     /** A screen title on the system navigation bar. Screens that moved to the app's
-     * `.aikyamSystemNavBar(title:)` (Hundi, Review & Pay, Edit Profile) and the Music and
+     * `.aikyamSystemNavBar(title:)` (Hundi, Edit Profile) and the Music and
      * Events tab roots no longer draw their own header, so there is no view to carry the
      * old `*.title` identifier. XCUITest names the bar after its title, so the bar itself
      * is the stable handle. The identifier branch stays so an older build still matches.
@@ -83,8 +83,8 @@ public abstract class BasePage {
                         + predicateLiteral(title) + ")");
     }
 
-    /** The identifier, or the back button `.aikyamSystemNavBar` puts on the navigation bar.
-     * That button is icon-only: label "Back", name the SF Symbol ("chevron.backward").
+    /** The identifier, or any button labelled "Back" - in practice the icon-only back button
+     * `.aikyamSystemNavBar` adds (label "Back", name the SF Symbol "chevron.backward").
      *
      * Not scoped to XCUIElementTypeNavigationBar: in the tree XCUITest reports (seen on an
      * iOS 18.6 simulator) this toolbar button is not a descendant of the NavigationBar
@@ -93,7 +93,7 @@ public abstract class BasePage {
      * relies on; callers pair it with waitForAnyVisible/tapFirstVisible, which skip
      * non-displayed matches. The identifier branch keeps a build that still sets e.g.
      * `hundi.back` working. English only, like {@link #idOrLabel}. */
-    public static By idOrNavBarBack(String identifier) {
+    public static By idOrBackButton(String identifier) {
         return AppiumBy.iOSNsPredicateString(
                 "name == " + predicateLiteral(identifier)
                         + " OR (type == 'XCUIElementTypeButton' AND label == 'Back')");

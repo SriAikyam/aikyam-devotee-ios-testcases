@@ -541,7 +541,7 @@ public class ProfilePage extends BasePage {
 
     private boolean navigateBackToProfile() {
         try {
-            if (!tapFirstVisible(idOrNavBarBack("profile.edit.back"))) {
+            if (!tapFirstVisible(idOrBackButton("profile.edit.back"))) {
                 navigateBack();
             }
             waitUntilLoaded();
