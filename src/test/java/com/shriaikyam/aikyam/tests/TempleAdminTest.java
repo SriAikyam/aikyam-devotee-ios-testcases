@@ -53,7 +53,9 @@ public class TempleAdminTest extends BaseTest {
             return;
         }
         admin.closeEditorIfOpen();
-        if (!accounts.isOnTempleAccount()) {
+        // Judged by the devotee home, not the temple tabs: a test can end on a screen with
+        // no tab bar at all, which would read as "not on the temple account".
+        if (accounts.isDevoteeHomeShown()) {
             return;
         }
         if (new ProfilePage(driver).openSettingsHub()) {
@@ -61,8 +63,8 @@ public class TempleAdminTest extends BaseTest {
         }
         // Fails this test, not a later class: a session left on the temple account strands
         // every later run (see BaseTest.restorePersonalAccountIfOnTemple).
-        Assert.assertFalse("Could not switch back to the personal account after the test",
-                accounts.isOnTempleAccount());
+        Assert.assertTrue("Could not get back to the personal account's home after the test",
+                accounts.isDevoteeHomeShown());
     }
 
     @Category(P0.class)
@@ -172,13 +174,22 @@ public class TempleAdminTest extends BaseTest {
         }
     }
 
-    /** Puts the history back exactly as it was by replacing it whole. */
+    /**
+     * Puts the history back by replacing it whole, and judges the result by what the profile
+     * shows. The field's read-back is not asserted before Save: if XCUITest trims the value,
+     * that check would fail first and leave the marker saved on the shared temple.
+     */
     private void restoreHistory(String original) {
         Assert.assertTrue("Edit Temple History should reopen to restore it", admin.openEditHistory());
         Assert.assertTrue("The editor should show", admin.isEditHistoryScreenOpen());
-        Assert.assertTrue("The original history should be retyped exactly", admin.replaceHistory(original));
-        Assert.assertTrue("Save should be tappable", admin.tapSave());
+        admin.replaceHistory(original);
+        Assert.assertTrue("Save should be tappable to restore the history", admin.tapSave());
         Assert.assertTrue("The profile should be showing again", admin.waitUntil(admin::isBackOnProfileWithHistory));
-        Assert.assertFalse("The marker should be gone", admin.profileHistoryContains(MARKER.trim()));
+        Assert.assertTrue("The marker should be gone from the profile",
+                admin.waitUntil(() -> !admin.profileHistoryContains(MARKER.trim())));
+        String opening = original.strip().lines().findFirst().orElse("");
+        opening = opening.substring(0, Math.min(20, opening.length()));
+        Assert.assertTrue("The profile should show the original history again ('" + opening + "...')",
+                opening.isEmpty() || admin.profileHistoryContains(opening));
     }
 }

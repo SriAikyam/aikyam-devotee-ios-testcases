@@ -10,6 +10,7 @@ import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.PointerInput;
 import org.openqa.selenium.interactions.Sequence;
+import org.openqa.selenium.support.pagefactory.ByAll;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
@@ -64,6 +65,16 @@ public abstract class BasePage {
      * there makes resetToHome()/relaunchApp() believe they are home, and
      * restorePersonalAccountIfOnTemple() open Settings on the wrong screen (review
      * finding 2). The identifier branch stays unscoped - an identifier is already unique. */
+    /** A tab button: the custom bar's identifier, or (on the native iOS 26+ TabView bar,
+     * whose buttons carry only the title) a button with that title inside the system tab
+     * bar. Unlike {@link #idOrLabel}, no other button with the same label can match. */
+    public static By tabBarButton(String identifier, String title) {
+        return new ByAll(
+                AppiumBy.accessibilityId(identifier),
+                AppiumBy.iOSClassChain("**/XCUIElementTypeTabBar/**/XCUIElementTypeButton[`label == "
+                        + predicateLiteral(title) + "`]"));
+    }
+
     public static By idOrLabel(String identifier, String label) {
         return AppiumBy.iOSNsPredicateString(
                 "name == " + predicateLiteral(identifier)
@@ -138,9 +149,6 @@ public abstract class BasePage {
                         .orElse(null));
     }
 
-    /** Waits for locators to no longer be displayed - used to let a navigation
-     * transition actually settle before the caller checks what screen it landed on,
-     * rather than racing a Compose animation that's still mid-flight. */
     /** Polls a condition until it holds or DEFAULT_TIMEOUT passes; for states no locator
      * expresses (e.g. text that only shows once a save has landed). */
     public boolean waitUntil(BooleanSupplier condition) {
@@ -153,6 +161,9 @@ public abstract class BasePage {
         }
     }
 
+    /** Waits for locators to no longer be displayed - used to let a navigation
+     * transition actually settle before the caller checks what screen it landed on,
+     * rather than racing a Compose animation that's still mid-flight. */
     protected boolean waitUntilGone(By... locators) {
         return waitUntilGone(SHORT_TIMEOUT, locators);
     }

@@ -22,9 +22,8 @@ import java.util.List;
  */
 public class TempleAccountsPage extends BasePage {
 
-    /** Present only while the session is on a temple account; BaseTest's guard uses it too.
-     * The label arm matches the native iOS 26+ tab bar, whose buttons carry only the title. */
-    public static final By TEMPLE_TAB = idOrLabel("tab.temple", "Temple");
+    /** Present only while the session is on a temple account; BaseTest's guard uses it too. */
+    public static final By TEMPLE_TAB = tabBarButton("tab.temple", "Temple");
 
     private static final String TEMPLE_ROW_PREFIX = "priest.settings.account.temple.";
 
@@ -32,10 +31,10 @@ public class TempleAccountsPage extends BasePage {
     private final By templeRows = AppiumBy.iOSNsPredicateString(
             "name BEGINSWITH " + predicateLiteral(TEMPLE_ROW_PREFIX));
 
-    private final By ordersTab = idOrLabel("tab.orders", "Orders");
-    private final By homeTab = idOrLabel("tab.home", "Home");
-    private final By exploreTab = idOrLabel("tab.explore", "Explore");
-    private final By musicTab = idOrLabel("tab.music", "Music");
+    private final By ordersTab = tabBarButton("tab.orders", "Orders");
+    private final By homeTab = tabBarButton("tab.home", "Home");
+    private final By exploreTab = tabBarButton("tab.explore", "Explore");
+    private final By musicTab = tabBarButton("tab.music", "Music");
 
     public TempleAccountsPage(IOSDriver driver) {
         super(driver);
@@ -114,8 +113,16 @@ public class TempleAccountsPage extends BasePage {
                 + " AND label CONTAINS " + predicateLiteral(templeName));
     }
 
+    /** Like switchToTemple: tapping the already-active personal row does nothing, so Back
+     * leaves the switcher for the devotee home. */
     public boolean switchToPersonal() {
-        return scrollBackUntilVisible(3, personalRow) && tapFirstVisible(personalRow);
+        if (!(scrollBackUntilVisible(3, personalRow) && tapFirstVisible(personalRow))) {
+            return false;
+        }
+        if (isVisibleNow(personalRow)) {
+            navigateBack();
+        }
+        return true;
     }
 
     public boolean isTempleHomeShown() {

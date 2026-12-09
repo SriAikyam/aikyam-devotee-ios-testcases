@@ -40,7 +40,9 @@ public class TempleAccountsTest extends BaseTest {
 
     @After
     public void backToPersonalAccount() {
-        if (accounts == null || !accounts.isOnTempleAccount()) {
+        // Judged by the devotee home, not the temple tabs: a test can end on a screen with
+        // no tab bar at all, which would read as "not on the temple account".
+        if (accounts == null || accounts.isDevoteeHomeShown()) {
             return;
         }
         if (new ProfilePage(driver).openSettingsHub()) {
@@ -48,8 +50,8 @@ public class TempleAccountsTest extends BaseTest {
         }
         // Fails this test, not a later class: a session left on the temple account strands
         // every later run (see BaseTest.restorePersonalAccountIfOnTemple).
-        Assert.assertFalse("Could not switch back to the personal account after the test",
-                accounts.isOnTempleAccount());
+        Assert.assertTrue("Could not get back to the personal account's home after the test",
+                accounts.isDevoteeHomeShown());
     }
 
     @Category(P0.class)
