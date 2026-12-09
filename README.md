@@ -39,7 +39,8 @@ cd AppiumTests
 ```
 
 Optional properties: `appium.serverUrl`, `appium.bundleId`, `appium.deviceName`,
-`appium.platformVersion`, `appium.worker`.
+`appium.platformVersion`, `appium.worker`, `appium.wdaLocalPort` (give each booted
+simulator its own WebDriverAgent port when two runs share a Mac).
 
 `-Dappium.templeAccount` names the temple the test account can switch to (default
 "Chennakesava Temple", see `utils/TestData`).

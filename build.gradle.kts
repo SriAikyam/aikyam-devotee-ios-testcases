@@ -144,6 +144,7 @@ tasks.test {
         "appium.udid",
         "appium.xcodeOrgId",
         "appium.wdaBundleId",
+        "appium.wdaLocalPort",
         "appium.bstackApp",
         "appium.osVersion",
         "appium.bstackProject",
@@ -192,7 +193,7 @@ tasks.register<Test>("p0Smoke") {
     maxHeapSize = "2g"
     jvmArgs("-XX:MaxMetaspaceSize=512m", "-XX:+HeapDumpOnOutOfMemoryError")
     listOf("appium.worker", "appium.bundleId", "appium.platformVersion", "appium.deviceName",
-        "appium.serverUrl", "appium.udid", "appium.xcodeOrgId", "appium.wdaBundleId").forEach { key ->
+        "appium.serverUrl", "appium.udid", "appium.xcodeOrgId", "appium.wdaBundleId", "appium.wdaLocalPort").forEach { key ->
         System.getProperty(key)?.let { value -> systemProperty(key, value) }
     }
     System.getProperty("appium.templeAccount")?.let { value -> systemProperty("appium.templeAccount", value) }
@@ -223,7 +224,7 @@ tasks.register<Test>("p1Rest") {
     reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/p1Rest"))
     reports.html.outputLocation.set(layout.buildDirectory.dir("reports/tests/p1Rest"))
     listOf("appium.worker", "appium.bundleId", "appium.platformVersion", "appium.deviceName",
-        "appium.serverUrl", "appium.udid", "appium.xcodeOrgId", "appium.wdaBundleId").forEach { key ->
+        "appium.serverUrl", "appium.udid", "appium.xcodeOrgId", "appium.wdaBundleId", "appium.wdaLocalPort").forEach { key ->
         System.getProperty(key)?.let { value -> systemProperty(key, value) }
     }
     System.getProperty("appium.templeAccount")?.let { value -> systemProperty("appium.templeAccount", value) }

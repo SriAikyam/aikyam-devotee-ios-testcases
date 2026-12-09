@@ -42,7 +42,6 @@ public class FeedPage {
     // Only rendered on someone else's post (PostOptionsPolicy hides it on own posts in the feed).
     private final By moreOptionsAction = AppiumBy.accessibilityId("feed.post.more");
     private final By authorHeader = AppiumBy.accessibilityId("feed.post.author");
-    private final By profileAvatarAction = AppiumBy.accessibilityId("header.account");
     private final By createPostAction = AppiumBy.accessibilityId("feed.createPost");
     private final By cancelAction = BasePage.byExactText("Cancel");
     private final By unsaveDialogAction = AppiumBy.iOSNsPredicateString("label BEGINSWITH 'Unsave'");
@@ -236,9 +235,37 @@ public class FeedPage {
         return pageSource != null && pageSource.contains(value);
     }
 
-    /** Taps the top-bar avatar, which opens the account/settings hub. */
-    public boolean openOwnProfile() {
-        return tapFirstVisible(profileAvatarAction);
+    /** Taps a row of the open post options menu by its English label: PostOptionsMenu rows
+     * set no accessibilityIdentifier, so the visible copy is the only handle. */
+    public boolean tapPostOption(String label) {
+        List<WebElement> rows = visibleElements(BasePage.byExactText(label));
+        if (rows.isEmpty()) {
+            return false;
+        }
+        rows.get(0).click();
+        return true;
+    }
+
+    /** Polls the raw page source for a fragment, so a CapsuleToast (on screen ~2.5s) is
+     * caught. Pass a fragment without apostrophes: the XML source may escape them. */
+    public boolean waitForText(String fragment, int timeoutSec) {
+        long end = System.currentTimeMillis() + timeoutSec * 1000L;
+        while (System.currentTimeMillis() < end) {
+            try {
+                if (pageSourceContains(fragment)) {
+                    return true;
+                }
+            } catch (RuntimeException transientFailure) {
+                // Source fetch raced a re-render; poll again.
+            }
+            try {
+                Thread.sleep(200); // short enough to catch the ~2.5s toast, easier on Appium
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return false;
     }
 
     public boolean openCreatePost() {
