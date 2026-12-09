@@ -57,7 +57,12 @@ public class PriestTest extends BaseTest {
 
     /** Regression test for parity audit T4, ported from Android TC163. Temple ids on this
      * backend carry no "temple_" prefix (e.g. T060747), which the Orders tab used to reject
-     * and show the raw "No active temple context" error instead of orders or an empty state. */
+     * and show the raw "No active temple context" error instead of orders or an empty state.
+     *
+     * Needs an app build from iOS main with #947, whose settings.accountSwitcher and
+     * accountSwitcher.* identifiers the switch below uses; older builds lack them. The error
+     * check polls (isAnyVisible, up to 8 s), so an error that renders after the segment
+     * labels is still caught. */
     @Test
     public void TC163_Verify_Orders_Screen_Does_Not_Show_Session_Error() {
         Assume.assumeTrue(DeviceControl.SIMULATOR_ONLY_SEEDED_ACCOUNT, DeviceControl.isSimulator());
