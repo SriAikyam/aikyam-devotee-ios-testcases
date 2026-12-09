@@ -11,6 +11,7 @@ import org.junit.Test;
 import org.junit.runners.MethodSorters;
 import org.junit.Assume;
 import com.shriaikyam.aikyam.utils.DeviceControl;
+import com.shriaikyam.aikyam.utils.TestData;
 
 /**
  * The priest/temple role, reached from this same devotee login via account-switching
@@ -28,7 +29,7 @@ import com.shriaikyam.aikyam.utils.DeviceControl;
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class PriestTest extends BaseTest {
 
-    private static final String TEMPLE_ACCOUNT_NAME = "Chennakesava Temple";
+    private static final String TEMPLE_ACCOUNT_NAME = TestData.templeAccountName();
 
     /** Puts the shared session on the temple account.
      *

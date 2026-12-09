@@ -41,6 +41,12 @@ cd AppiumTests
 Optional properties: `appium.serverUrl`, `appium.bundleId`, `appium.deviceName`,
 `appium.platformVersion`, `appium.worker`.
 
+`-Dappium.templeAccount` names the temple the test account can switch to (default
+"Chennakesava Temple", see `utils/TestData`).
+
+The page objects find elements by accessibility identifier, so run against an app build from
+iOS `main` that includes aikyam-devotee-ios#947, which added them.
+
 Read the verdict from the JUnit XML in `build/test-results/<task>/`. Failure screenshots and
 page sources are saved to `build/test-results/diagnostics/<TestClass>/`.
 

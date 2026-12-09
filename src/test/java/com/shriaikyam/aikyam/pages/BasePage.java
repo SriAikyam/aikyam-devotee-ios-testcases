@@ -10,6 +10,7 @@ import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.PointerInput;
 import org.openqa.selenium.interactions.Sequence;
+import org.openqa.selenium.support.pagefactory.ByAll;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
@@ -17,6 +18,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 public abstract class BasePage {
@@ -68,6 +70,16 @@ public abstract class BasePage {
                 "name == " + predicateLiteral(identifier)
                         + " OR (type == 'XCUIElementTypeButton' AND label == "
                         + predicateLiteral(label) + ")");
+    }
+
+    /** A tab button: the custom bar's identifier, or (on the native iOS 26+ TabView bar,
+     * whose buttons carry only the title) a button with that title inside the system tab
+     * bar. Unlike {@link #idOrLabel}, no other button with the same label can match. */
+    public static By tabBarButton(String identifier, String title) {
+        return new ByAll(
+                AppiumBy.accessibilityId(identifier),
+                AppiumBy.iOSClassChain("**/XCUIElementTypeTabBar/**/XCUIElementTypeButton[`label == "
+                        + predicateLiteral(title) + "`]"));
     }
 
     /** A screen title on the system navigation bar. Screens that moved to the app's
@@ -135,6 +147,18 @@ public abstract class BasePage {
                         .filter(WebElement::isDisplayed)
                         .findFirst()
                         .orElse(null));
+    }
+
+    /** Polls a condition until it holds or DEFAULT_TIMEOUT passes; for states no locator
+     * expresses (e.g. text that only shows once a save has landed). */
+    public boolean waitUntil(BooleanSupplier condition) {
+        try {
+            return new WebDriverWait(driver, DEFAULT_TIMEOUT)
+                    .ignoring(StaleElementReferenceException.class)
+                    .until(ignored -> condition.getAsBoolean());
+        } catch (RuntimeException timedOut) {
+            return false;
+        }
     }
 
     /** Waits for locators to no longer be displayed - used to let a navigation
