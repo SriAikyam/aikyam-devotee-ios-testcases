@@ -98,7 +98,9 @@ public class TempleAdminPage extends BasePage {
         if (!text.isEmpty()) {
             field.sendKeys(text);
         }
-        hideKeyboardIfShown();
+        // No hideKeyboardIfShown() in this editor: WDA cannot dismiss the keyboard here, and the
+        // fallback taps the keyboard's return key, which types "\n" into this multi-line field
+        // (an emptied history then read back as "\n"). Save stays above the keyboard.
         return text.equals(historyText());
     }
 
@@ -111,7 +113,7 @@ public class TempleAdminPage extends BasePage {
         field.click();
         waitUntilFocused(field);
         field.sendKeys(text);
-        hideKeyboardIfShown();
+        // Keyboard left up on purpose; see replaceHistory.
         String after = historyText();
         return after != null && after.length() > (before == null ? 0 : before.length()) && after.contains(text);
     }
