@@ -3,10 +3,12 @@ package com.shriaikyam.aikyam.pages;
 import io.appium.java_client.AppiumBy;
 import io.appium.java_client.ios.IOSDriver;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.WebElement;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * The account switcher at the top of PriestSettingsView (app PR #710 / issue #658): the
@@ -14,10 +16,15 @@ import java.util.stream.Collectors;
  * users/profiles. Rows carry `priest.settings.account.personal` and
  * `priest.settings.account.temple.<templeId>`.
  *
- * An account that can use temple accounts opens this screen from the avatar instead of the
- * devotee Settings sheet that {@link SettingsPage#switchToAccountByName} drives.
+ * An account that can use temple accounts reaches this screen from the avatar
+ * ({@link ProfilePage#openSettingsHub()}) instead of the devotee Settings sheet that
+ * {@link SettingsPage#switchToAccountByName} drives.
  */
 public class TempleAccountsPage extends BasePage {
+
+    /** Present only while the session is on a temple account; BaseTest's guard uses it too.
+     * The label arm matches the native iOS 26+ tab bar, whose buttons carry only the title. */
+    public static final By TEMPLE_TAB = idOrLabel("tab.temple", "Temple");
 
     private static final String TEMPLE_ROW_PREFIX = "priest.settings.account.temple.";
 
@@ -25,59 +32,62 @@ public class TempleAccountsPage extends BasePage {
     private final By templeRows = AppiumBy.iOSNsPredicateString(
             "name BEGINSWITH " + predicateLiteral(TEMPLE_ROW_PREFIX));
 
-    private final By accountButton = id("header.account");
-
-    // iOS 26+ draws the native TabView bar, whose buttons carry the tab title, not the
-    // `tab.*` ids the custom bar sets; scoped to the tab bar so no other text matches.
-    private final By[] templeTab = tab("tab.temple", "Temple");
-    private final By[] ordersTab = tab("tab.orders", "Orders");
-    private final By[] homeTab = tab("tab.home", "Home");
-    private final By[] exploreTab = tab("tab.explore", "Explore");
-    private final By[] musicTab = tab("tab.music", "Music");
+    private final By ordersTab = idOrLabel("tab.orders", "Orders");
+    private final By homeTab = idOrLabel("tab.home", "Home");
+    private final By exploreTab = idOrLabel("tab.explore", "Explore");
+    private final By musicTab = idOrLabel("tab.music", "Music");
 
     public TempleAccountsPage(IOSDriver driver) {
         super(driver);
-    }
-
-    private By[] tab(String identifier, String title) {
-        return new By[] {
-                id(identifier),
-                AppiumBy.iOSClassChain("**/XCUIElementTypeTabBar/**/XCUIElementTypeButton[`label == "
-                        + predicateLiteral(title) + "`]")
-        };
-    }
-
-    /**
-     * Opens Settings from the top bar's account button. Hidden tabs keep their own top bars
-     * mounted, so several `header.account` buttons report visible (and none reports
-     * hittable); a hidden one sits under the status bar, which is the one
-     * ProfilePage.openSettingsHub taps from a temple account. The lowest one is in the real
-     * top bar, and a touch there lands on whichever view is on top: the visible one.
-     */
-    public boolean openSettings() {
-        WebElement lowest = null;
-        for (WebElement button : driver.findElements(accountButton)) {
-            if (lowest == null || button.getLocation().getY() > lowest.getLocation().getY()) {
-                lowest = button;
-            }
-        }
-        if (lowest == null) {
-            return false;
-        }
-        tapElementCenter(lowest);
-        return isSwitcherVisible();
     }
 
     public boolean isSwitcherVisible() {
         return isAnyVisible(personalRow);
     }
 
-    /** Temple ids of every temple row, in screen order. */
+    /**
+     * Temple ids of every temple row, in screen order. A SwiftUI row can pass its identifier
+     * on to its children, so a match that lies inside another match with the same identifier
+     * is the same row and is not counted again.
+     */
     public List<String> templeRowIds() {
-        return driver.findElements(templeRows).stream()
-                .map(row -> row.getAttribute("name"))
-                .map(name -> name.substring(TEMPLE_ROW_PREFIX.length()))
-                .collect(Collectors.toList());
+        List<WebElement> found = new ArrayList<>(driver.findElements(templeRows));
+        found.sort(Comparator.comparingLong(e -> -area(e.getRect())));
+        List<WebElement> rows = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
+        for (WebElement candidate : found) {
+            String name = candidate.getAttribute("name");
+            Rectangle rect = candidate.getRect();
+            boolean insideKept = false;
+            for (WebElement kept : rows) {
+                if (name.equals(kept.getAttribute("name")) && contains(kept.getRect(), rect)) {
+                    insideKept = true;
+                    break;
+                }
+            }
+            if (!insideKept) {
+                rows.add(candidate);
+            }
+        }
+        rows.sort(Comparator.comparingInt(e -> e.getRect().getY()));
+        for (WebElement row : rows) {
+            ids.add(row.getAttribute("name").substring(TEMPLE_ROW_PREFIX.length()));
+        }
+        return ids;
+    }
+
+    private static long area(Rectangle r) {
+        return (long) r.getWidth() * r.getHeight();
+    }
+
+    private static boolean contains(Rectangle outer, Rectangle inner) {
+        return inner.getX() >= outer.getX() && inner.getY() >= outer.getY()
+                && inner.getX() + inner.getWidth() <= outer.getX() + outer.getWidth()
+                && inner.getY() + inner.getHeight() <= outer.getY() + outer.getHeight();
+    }
+
+    public boolean isTempleListed(String templeName) {
+        return scrollUntilVisible(3, templeRow(templeName));
     }
 
     /**
@@ -90,13 +100,13 @@ public class TempleAccountsPage extends BasePage {
         if (!(scrollUntilVisible(3, row) && tapFirstVisible(row))) {
             return false;
         }
-        if (isAnyVisible(templeTab)) {
+        if (isAnyVisible(TEMPLE_TAB)) {
             return true;
         }
         if (isVisibleNow(personalRow)) {
             navigateBack();
         }
-        return isAnyVisible(templeTab);
+        return isAnyVisible(TEMPLE_TAB);
     }
 
     private By templeRow(String templeName) {
@@ -109,19 +119,22 @@ public class TempleAccountsPage extends BasePage {
     }
 
     public boolean isTempleHomeShown() {
-        return isAnyVisible(templeTab);
+        return isAnyVisible(TEMPLE_TAB);
     }
 
     public void openTempleTab() {
-        tapFirstVisible(templeTab);
+        tapFirstVisible(TEMPLE_TAB);
     }
 
     public boolean isDevoteeHomeShown() {
         return isAnyVisible(homeTab) && isAnyVisible(exploreTab) && isAnyVisible(musicTab);
     }
 
-    public boolean isTempleOnlyNavShown() {
-        return isVisibleNow(templeTab) || isVisibleNow(ordersTab);
+    /** Waits for a tab bar (either account's) before deciding, so a bar that is briefly not
+     * reported, e.g. mid-transition on the native iOS 26+ bar, does not read as "personal". */
+    public boolean isOnTempleAccount() {
+        isAnyVisible(TEMPLE_TAB, ordersTab, homeTab);
+        return isVisibleNow(TEMPLE_TAB, ordersTab);
     }
 
     /** The temple home names the active temple in its header. */

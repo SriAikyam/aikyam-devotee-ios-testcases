@@ -1,6 +1,7 @@
 package com.shriaikyam.aikyam.pages;
 
 import io.appium.java_client.ios.IOSDriver;
+import io.appium.java_client.AppiumBy;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 
@@ -8,12 +9,16 @@ import java.util.List;
 
 /**
  * Temple account editing on TempleAccountHomeView (app PR #711), ported from the Android
- * suite's TempleAdminPage. Ids come first; the English label is the fallback.
+ * suite's TempleAdminPage. The banner and avatar controls fall back to their English
+ * labels; the history editor is identifier-only (all on app main since iOS #947).
  */
 public class TempleAdminPage extends BasePage {
 
-    private final By changeBanner = id("temple.banner.edit");
-    private final By editAvatar = id("temple.avatar.edit");
+    /** TempleHistoryEditSheet.maxLength in the app. */
+    public static final int HISTORY_MAX_LENGTH = 5000;
+
+    private final By changeBanner = id("templeHome.banner.edit");
+    private final By editAvatar = id("templeHome.avatar.edit");
     private final By editHistory = id("temple.history.edit");
     private final By historyField = id("temple.history.field");
     private final By historyCounter = id("temple.history.counter");
@@ -58,13 +63,21 @@ public class TempleAdminPage extends BasePage {
         return value == null ? "" : value;
     }
 
-    /** iOS formats the limit for the locale, e.g. "18 / 5,000". */
+    /** "<length> / <limit>", the limit formatted for the locale (e.g. "18 / 5,000"): true
+     * when the count is the field's real length and the limit is HISTORY_MAX_LENGTH. */
     public boolean isCounterShowing() {
         if (!isAnyVisible(historyCounter)) {
             return false;
         }
         String label = driver.findElement(historyCounter).getAttribute("label");
-        return label != null && label.matches("\\d+ / 5[,.]?000");
+        String text = historyText();
+        if (label == null || text == null) {
+            return false;
+        }
+        String[] parts = label.replaceAll("[^0-9/]", "").split("/");
+        return parts.length == 2
+                && parts[0].equals(String.valueOf(text.length()))
+                && parts[1].equals(String.valueOf(HISTORY_MAX_LENGTH));
     }
 
     /** Replaces the whole history with {@code text}. */
@@ -73,24 +86,20 @@ public class TempleAdminPage extends BasePage {
         if (field == null) {
             return false;
         }
-        try {
-            field.click();
-            waitUntilFocused(field);
-            field.clear();
-            // clear() selects all and deletes; whitespace-only text offers nothing to select,
-            // so delete whatever is left key by key.
-            String left = historyText();
-            if (left != null && !left.isEmpty()) {
-                field.sendKeys("\b".repeat(left.length()));
-            }
-            if (!text.isEmpty()) {
-                field.sendKeys(text);
-            }
-            hideKeyboardIfShown();
-            return text.equals(historyText());
-        } catch (RuntimeException exception) {
-            return false;
+        field.click();
+        waitUntilFocused(field);
+        field.clear();
+        // clear() selects all and deletes; whitespace-only text offers nothing to select,
+        // so delete whatever is left key by key.
+        String left = historyText();
+        if (left != null && !left.isEmpty()) {
+            field.sendKeys("\b".repeat(left.length()));
         }
+        if (!text.isEmpty()) {
+            field.sendKeys(text);
+        }
+        hideKeyboardIfShown();
+        return text.equals(historyText());
     }
 
     public boolean appendToHistory(String text) {
@@ -98,16 +107,40 @@ public class TempleAdminPage extends BasePage {
         if (field == null) {
             return false;
         }
+        String before = historyText();
+        field.click();
+        waitUntilFocused(field);
+        field.sendKeys(text);
+        hideKeyboardIfShown();
+        String after = historyText();
+        return after != null && after.length() > (before == null ? 0 : before.length()) && after.contains(text);
+    }
+
+    public boolean isSavePresent() {
+        return isAnyVisible(saveAction);
+    }
+
+    /** Save stays disabled for the whole settle window, so a button that enables a moment
+     * after typing is caught. Callers assert isSavePresent() first: a missing button is
+     * not "disabled". */
+    public boolean saveStaysDisabled() {
+        long end = System.currentTimeMillis() + SAVE_SETTLE_MS;
+        do {
+            if (isSaveEnabled()) {
+                return false;
+            }
+            pause(250);
+        } while (System.currentTimeMillis() < end);
+        return true;
+    }
+
+    private static final long SAVE_SETTLE_MS = 2000;
+
+    private static void pause(long ms) {
         try {
-            String before = historyText();
-            field.click();
-            waitUntilFocused(field);
-            field.sendKeys(text);
-            hideKeyboardIfShown();
-            String after = historyText();
-            return after != null && after.length() > (before == null ? 0 : before.length()) && after.contains(text);
-        } catch (RuntimeException exception) {
-            return false;
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -139,11 +172,11 @@ public class TempleAdminPage extends BasePage {
         return isAnyVisible(historyTitle) && isAnyVisible(editHistory, accessibilityId("Edit Temple History"));
     }
 
+    /** A visible text on the profile containing the fragment: the history text has no
+     * identifier, so this looks only at displayed static texts, not the whole page source
+     * (which also holds hidden tabs and an unmounted editor). */
     public boolean profileHistoryContains(String fragment) {
-        try {
-            return driver.getPageSource().contains(fragment);
-        } catch (RuntimeException unavailable) {
-            return false;
-        }
+        return !visibleElements(AppiumBy.iOSNsPredicateString(
+                "type == 'XCUIElementTypeStaticText' AND label CONTAINS " + predicateLiteral(fragment))).isEmpty();
     }
 }

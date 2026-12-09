@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 public abstract class BasePage {
@@ -140,6 +141,18 @@ public abstract class BasePage {
     /** Waits for locators to no longer be displayed - used to let a navigation
      * transition actually settle before the caller checks what screen it landed on,
      * rather than racing a Compose animation that's still mid-flight. */
+    /** Polls a condition until it holds or DEFAULT_TIMEOUT passes; for states no locator
+     * expresses (e.g. text that only shows once a save has landed). */
+    public boolean waitUntil(BooleanSupplier condition) {
+        try {
+            return new WebDriverWait(driver, DEFAULT_TIMEOUT)
+                    .ignoring(StaleElementReferenceException.class)
+                    .until(ignored -> condition.getAsBoolean());
+        } catch (RuntimeException timedOut) {
+            return false;
+        }
+    }
+
     protected boolean waitUntilGone(By... locators) {
         return waitUntilGone(SHORT_TIMEOUT, locators);
     }

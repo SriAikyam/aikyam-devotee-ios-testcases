@@ -8,6 +8,7 @@ import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.util.Comparator;
 import java.util.List;
 
 /** Header avatar -> SettingsView (the Settings hub) -> "Personal Profile" ->
@@ -78,7 +79,7 @@ public class ProfilePage extends BasePage {
     /** The avatar is on every tab's header but not on pushed screens or sheets, so this
      * backs out screen by screen until it is reachable again. */
     public boolean openProfile() {
-        return reachAvatar() && tapFirstVisible(profileAvatarAction) && openPersonalProfile();
+        return reachAvatar() && tapAvatar() && openPersonalProfile();
     }
 
     /** Cheap back-outs do the retrying; the Home-tab reset (scroll to top) runs at most once. */
@@ -124,7 +125,19 @@ public class ProfilePage extends BasePage {
     /** Reaches the Settings hub (avatar tap only) - where Logout lives, one level
      * shallower than openProfile(). */
     public boolean openSettingsHub() {
-        return reachAvatar() && tapFirstVisible(profileAvatarAction);
+        return reachAvatar() && tapAvatar();
+    }
+
+    /** Taps the lowest visible header.account. Every tab root carries the avatar, and a
+     * copy can be reported at the very top (y=16) that opens nothing, notably from a temple
+     * account; the real avatar is the lowest one. */
+    private boolean tapAvatar() {
+        List<WebElement> found = visibleElements(profileAvatarAction);
+        if (found.isEmpty()) {
+            return false;
+        }
+        found.stream().max(Comparator.comparingInt(e -> e.getRect().getY())).get().click();
+        return true;
     }
 
     public boolean openPersonalProfile() {

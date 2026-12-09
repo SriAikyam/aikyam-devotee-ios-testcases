@@ -195,6 +195,7 @@ tasks.register<Test>("p0Smoke") {
         "appium.serverUrl", "appium.udid", "appium.xcodeOrgId", "appium.wdaBundleId").forEach { key ->
         System.getProperty(key)?.let { value -> systemProperty(key, value) }
     }
+    System.getProperty("appium.templeAccount")?.let { value -> systemProperty("appium.templeAccount", value) }
 
     prepareSimulatorLocation()
 }
@@ -225,6 +226,7 @@ tasks.register<Test>("p1Rest") {
         "appium.serverUrl", "appium.udid", "appium.xcodeOrgId", "appium.wdaBundleId").forEach { key ->
         System.getProperty(key)?.let { value -> systemProperty(key, value) }
     }
+    System.getProperty("appium.templeAccount")?.let { value -> systemProperty("appium.templeAccount", value) }
 
     prepareSimulatorLocation()
 }

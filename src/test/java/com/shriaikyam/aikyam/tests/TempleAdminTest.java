@@ -3,15 +3,17 @@ package com.shriaikyam.aikyam.tests;
 import com.shriaikyam.aikyam.base.BaseTest;
 import com.shriaikyam.aikyam.categories.P0;
 import com.shriaikyam.aikyam.pages.PriestPage;
+import com.shriaikyam.aikyam.pages.ProfilePage;
 import com.shriaikyam.aikyam.pages.TempleAccountsPage;
 import com.shriaikyam.aikyam.pages.TempleAdminPage;
+import com.shriaikyam.aikyam.utils.DeviceControl;
+import com.shriaikyam.aikyam.utils.TestData;
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
-
-import java.util.function.BooleanSupplier;
 
 /**
  * Temple account editing (app PR #711), ported from the Android suite's TempleAdminTest and
@@ -20,22 +22,26 @@ import java.util.function.BooleanSupplier;
  * and back to the personal account at the end.
  *
  * Photo and banner uploads are not changed here: they need an image in the photo picker and
- * would leave the shared test temple with different pictures.
+ * would leave the shared test temple with different pictures. Simulator only: the physical
+ * test phone's account has no temple.
  */
 public class TempleAdminTest extends BaseTest {
 
-    private static final String MARKER = " QAEDIT";
-    private static final String DISCARD_MARKER = "QADISCARD";
+    // Long and odd enough not to occur in a real history.
+    private static final String MARKER = " QA-TC803-EDIT";
+    private static final String DISCARD_MARKER = "QA-TC1804-DISCARD";
 
     private TempleAccountsPage accounts;
     private TempleAdminPage admin;
 
     @Before
     public void switchToTempleAccount() {
+        Assume.assumeTrue(DeviceControl.SIMULATOR_ONLY_SEEDED_ACCOUNT, DeviceControl.isSimulator());
         accounts = new TempleAccountsPage(driver);
         admin = new TempleAdminPage(driver);
-        Assert.assertTrue("Settings should open from the avatar", accounts.openSettings());
-        Assert.assertTrue("The temple account should be selectable", accounts.switchToTemple(TempleAccountsTest.TEMPLE));
+        Assert.assertTrue("Settings should open from the avatar", new ProfilePage(driver).openSettingsHub());
+        Assert.assertTrue("The temple account should be selectable",
+                accounts.switchToTemple(TestData.templeAccountName()));
         Assert.assertTrue("The temple navigation should show", accounts.isTempleHomeShown());
         accounts.openTempleTab();
         Assert.assertTrue("The temple profile should show", new PriestPage(driver).isTempleProfileVisible());
@@ -43,14 +49,20 @@ public class TempleAdminTest extends BaseTest {
 
     @After
     public void switchBackToPersonalAccount() {
-        try {
-            admin.closeEditorIfOpen();
-            if (accounts.openSettings()) {
-                accounts.switchToPersonal();
-            }
-        } catch (RuntimeException ignored) {
-            // Best effort; a failed switch back is reported by the next test's @Before.
+        if (accounts == null) {
+            return;
         }
+        admin.closeEditorIfOpen();
+        if (!accounts.isOnTempleAccount()) {
+            return;
+        }
+        if (new ProfilePage(driver).openSettingsHub()) {
+            accounts.switchToPersonal();
+        }
+        // Fails this test, not a later class: a session left on the temple account strands
+        // every later run (see BaseTest.restorePersonalAccountIfOnTemple).
+        Assert.assertFalse("Could not switch back to the personal account after the test",
+                accounts.isOnTempleAccount());
     }
 
     @Category(P0.class)
@@ -81,18 +93,32 @@ public class TempleAdminTest extends BaseTest {
         Assert.assertTrue("The editor should show", admin.isEditHistoryScreenOpen());
         String original = admin.historyText();
         Assert.assertNotNull("The current history should be readable", original);
+        // Near the limit, the marker replaces the tail so Save is not disabled by the length.
+        String edited = original.length() + MARKER.length() <= TempleAdminPage.HISTORY_MAX_LENGTH
+                ? original + MARKER
+                : original.substring(0, TempleAdminPage.HISTORY_MAX_LENGTH - MARKER.length()) + MARKER;
         boolean changed = false;
         try {
-            Assert.assertTrue("The history should accept the edited text", admin.replaceHistory(original + MARKER));
-            Assert.assertTrue("Save should be tappable", admin.tapSave());
+            Assert.assertTrue("The history should accept the edited text", admin.replaceHistory(edited));
+            // Set before the save: if tapSave throws after the server saved, it is still restored.
             changed = true;
-            Assert.assertTrue("The profile should be showing again", waitUntil(admin::isBackOnProfileWithHistory));
-            Assert.assertTrue("The edit should show on the profile", waitUntil(() -> admin.profileHistoryContains(MARKER.trim())));
-        } finally {
+            Assert.assertTrue("Save should be tappable (edited length " + edited.length() + " of "
+                    + TempleAdminPage.HISTORY_MAX_LENGTH + ")", admin.tapSave());
+            Assert.assertTrue("The profile should be showing again", admin.waitUntil(admin::isBackOnProfileWithHistory));
+            Assert.assertTrue("The edit should show on the profile",
+                    admin.waitUntil(() -> admin.profileHistoryContains(MARKER.trim())));
+        } catch (AssertionError | RuntimeException failure) {
+            // Restore, but report the test's own failure; a failed restore rides along with it.
             if (changed) {
-                restoreHistory(original);
+                try {
+                    restoreHistory(original);
+                } catch (AssertionError | RuntimeException restoreFailure) {
+                    failure.addSuppressed(restoreFailure);
+                }
             }
+            throw failure;
         }
+        restoreHistory(original);
     }
 
     /**
@@ -105,16 +131,20 @@ public class TempleAdminTest extends BaseTest {
         Assert.assertTrue("Edit Temple History should open", admin.openEditHistory());
         Assert.assertTrue("The editor should show", admin.isEditHistoryScreenOpen());
         try {
-            Assert.assertFalse("Save must be disabled while the history is unchanged", admin.isSaveEnabled());
+            Assert.assertTrue("The Save button should be on the editor", admin.isSavePresent());
+            Assert.assertTrue("Save must be disabled while the history is unchanged", admin.saveStaysDisabled());
 
             Assert.assertTrue("The history should clear", admin.replaceHistory(""));
-            Assert.assertFalse("Save must be disabled when the history is empty", admin.isSaveEnabled());
+            Assert.assertTrue("The editor should still be open", admin.isSavePresent());
+            Assert.assertTrue("Save must be disabled when the history is empty", admin.saveStaysDisabled());
 
             Assert.assertTrue("Spaces should be typed", admin.replaceHistory("   "));
-            Assert.assertFalse("Save must be disabled for whitespace only", admin.isSaveEnabled());
+            Assert.assertTrue("The editor should still be open", admin.isSavePresent());
+            Assert.assertTrue("Save must be disabled for whitespace only", admin.saveStaysDisabled());
 
             Assert.assertTrue("A real edit should be typed", admin.replaceHistory(DISCARD_MARKER));
-            Assert.assertTrue("Save should be enabled once the history really changed", admin.isSaveEnabled());
+            Assert.assertTrue("Save should be enabled once the history really changed",
+                    admin.waitUntil(admin::isSaveEnabled));
         } finally {
             admin.leaveEditorWithoutSaving();
         }
@@ -148,23 +178,7 @@ public class TempleAdminTest extends BaseTest {
         Assert.assertTrue("The editor should show", admin.isEditHistoryScreenOpen());
         Assert.assertTrue("The original history should be retyped exactly", admin.replaceHistory(original));
         Assert.assertTrue("Save should be tappable", admin.tapSave());
-        Assert.assertTrue("The profile should be showing again", waitUntil(admin::isBackOnProfileWithHistory));
+        Assert.assertTrue("The profile should be showing again", admin.waitUntil(admin::isBackOnProfileWithHistory));
         Assert.assertFalse("The marker should be gone", admin.profileHistoryContains(MARKER.trim()));
-    }
-
-    private static boolean waitUntil(BooleanSupplier condition) {
-        long deadline = System.currentTimeMillis() + 30_000;
-        while (System.currentTimeMillis() < deadline) {
-            if (condition.getAsBoolean()) {
-                return true;
-            }
-            try {
-                Thread.sleep(500);
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
-        }
-        return false;
     }
 }

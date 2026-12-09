@@ -6,6 +6,7 @@ import com.shriaikyam.aikyam.pages.LoginPage;
 import com.shriaikyam.aikyam.pages.OnboardingPage;
 import com.shriaikyam.aikyam.pages.ProfilePage;
 import com.shriaikyam.aikyam.pages.SettingsPage;
+import com.shriaikyam.aikyam.pages.TempleAccountsPage;
 import io.appium.java_client.AppiumBy;
 import io.appium.java_client.appmanagement.ApplicationState;
 import io.appium.java_client.ios.IOSDriver;
@@ -304,7 +305,7 @@ public abstract class BaseTest {
     /** The Home tab of AikyamCustomTabBar (MainTabView), by its stable identifier. */
     private static final By HOME_BOTTOM_NAV = BasePage.idOrLabel("tab.home", "Home");
     /** Present only while the session is on the temple/priest account. */
-    private static final By TEMPLE_BOTTOM_NAV = BasePage.idOrLabel("tab.temple", "Temple");
+    private static final By TEMPLE_BOTTOM_NAV = TempleAccountsPage.TEMPLE_TAB;
 
     /** Button labels of the iOS system permission alerts. autoAcceptAlerts normally
      * handles these; this is the fallback for one raised mid-reset. "Don't Allow" is
