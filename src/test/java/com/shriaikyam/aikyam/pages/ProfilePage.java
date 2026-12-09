@@ -23,7 +23,7 @@ public class ProfilePage extends BasePage {
     private final By profileAvatarAction = id("header.account");
     private final By personalProfileAction = id("settings.row.personalProfile");
     private final By editProfileAction = id("profile.edit");
-    private final By editProfileTitle = id("profile.edit.title");
+    private final By editProfileTitle = idOrNavBarTitle("profile.edit.title", "Edit Profile");
     private final By nameField = id("profile.edit.name");
     private final By usernameField = id("profile.edit.username");
     private final By bioField = id("profile.edit.bio");
@@ -541,7 +541,7 @@ public class ProfilePage extends BasePage {
 
     private boolean navigateBackToProfile() {
         try {
-            if (!tapFirstVisible(id("profile.edit.back"))) {
+            if (!tapFirstVisible(idOrBackButton("profile.edit.back"))) {
                 navigateBack();
             }
             waitUntilLoaded();
