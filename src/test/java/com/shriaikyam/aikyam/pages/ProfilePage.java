@@ -8,6 +8,7 @@ import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.util.Comparator;
 import java.util.List;
 
 /** Header avatar -> SettingsView (the Settings hub) -> "Personal Profile" ->
@@ -20,9 +21,7 @@ public class ProfilePage extends BasePage {
     }
 
     // AccountSettingsButton: the avatar at the trailing end of every tab's header.
-    // Label fallback: header.account ships only on the app branch qa/appium-ios-tests; on a
-    // main/PR build the avatar button is labelled "Settings".
-    private final By profileAvatarAction = idOrLabel("header.account", "Settings");
+    private final By profileAvatarAction = id("header.account");
     private final By personalProfileAction = id("settings.row.personalProfile");
     private final By editProfileAction = id("profile.edit");
     private final By editProfileTitle = idOrNavBarTitle("profile.edit.title", "Edit Profile");
@@ -129,15 +128,15 @@ public class ProfilePage extends BasePage {
         return reachAvatar() && tapAvatar();
     }
 
-    /** Taps the lowest match. With the label fallback (no header.account on a main/PR build)
-     * three "Settings" buttons match, the first a copy at the very top (y=16) that opens
-     * nothing; the avatar is the one below it. With the identifier there is one match. */
+    /** Taps the lowest visible header.account. Every tab root carries the avatar, and a
+     * copy can be reported at the very top (y=16) that opens nothing, notably from a temple
+     * account; the real avatar is the lowest one. */
     private boolean tapAvatar() {
         List<WebElement> found = visibleElements(profileAvatarAction);
         if (found.isEmpty()) {
             return false;
         }
-        found.stream().max(java.util.Comparator.comparingInt(e -> e.getRect().getY())).get().click();
+        found.stream().max(Comparator.comparingInt(e -> e.getRect().getY())).get().click();
         return true;
     }
 

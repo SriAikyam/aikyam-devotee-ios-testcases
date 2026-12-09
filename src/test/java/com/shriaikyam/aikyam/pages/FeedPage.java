@@ -35,14 +35,12 @@ public class FeedPage {
 
     private final By homeAction = BasePage.idOrLabel("tab.home", "Home");
     // Namaskara IS the like action; there is no separate Like control.
-    // idOrLabel: the feed.post.* identifiers ship only on the app branch qa/appium-ios-tests;
-    // the label fallback lets these run on a plain main/PR build too (VoiceOver labels).
-    private final By namaskaraAction = BasePage.idOrLabel("feed.post.like", "Like");
+    private final By namaskaraAction = AppiumBy.accessibilityId("feed.post.like");
     private final By commentAction = AppiumBy.accessibilityId("feed.post.comment");
-    private final By shareAction = BasePage.idOrLabel("feed.post.share", "Share");
+    private final By shareAction = AppiumBy.accessibilityId("feed.post.share");
     private final By saveAction = AppiumBy.accessibilityId("feed.post.save");
     // Only rendered on someone else's post (PostOptionsPolicy hides it on own posts in the feed).
-    private final By moreOptionsAction = BasePage.idOrLabel("feed.post.more", "More options");
+    private final By moreOptionsAction = AppiumBy.accessibilityId("feed.post.more");
     private final By authorHeader = AppiumBy.accessibilityId("feed.post.author");
     private final By profileAvatarAction = AppiumBy.accessibilityId("header.account");
     private final By createPostAction = AppiumBy.accessibilityId("feed.createPost");

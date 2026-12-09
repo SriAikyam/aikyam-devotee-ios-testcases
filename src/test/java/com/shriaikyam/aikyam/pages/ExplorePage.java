@@ -28,8 +28,8 @@ public class ExplorePage extends BasePage {
 
     // Map/List segments of ExploreView.mapListToggle. Both are always present on the Temples
     // tab; the active one carries the isSelected trait (see isMapViewActive()).
-    private final By mapToggle = idOrLabel("explore.toggle.map", "Map");
-    private final By listToggle = idOrLabel("explore.toggle.list", "List");
+    private final By mapToggle = id("explore.toggle.map");
+    private final By listToggle = id("explore.toggle.list");
 
     // Pencil button in ExploreView.locationInfoPill - only rendered once location resolution
     // has landed (viewModel.shouldShowLocationPill).
@@ -42,10 +42,7 @@ public class ExplorePage extends BasePage {
     private final By noLocationsFoundText = id("explore.location.empty");
 
     // The Explore search capsule; one field whose placeholder changes per tab.
-    // Placeholder fallback: explore.search ships only on the app branch qa/appium-ios-tests;
-    // on a main/PR build it is the one text field whose placeholder starts "Search".
-    private final By searchField = AppiumBy.iOSNsPredicateString("name == 'explore.search'"
-            + " OR (type == 'XCUIElementTypeTextField' AND placeholderValue BEGINSWITH 'Search')");
+    private final By searchField = id("explore.search");
 
     // List-view-only content (ExploreView.templesListContent).
     private final By listLoading = id("explore.list.loading");
@@ -300,6 +297,17 @@ public class ExplorePage extends BasePage {
 
     public boolean isTempleProfileVisible() {
         return isAnyVisible(aboutTab, followAction, pandalName);
+    }
+
+    /** Waits up to DEFAULT_TIMEOUT for a temple profile (its Follow button, whatever it
+     * reads: Follow or Following). */
+    public boolean waitForTempleProfile() {
+        try {
+            waitForAnyVisible(followAction, aboutTab);
+            return true;
+        } catch (RuntimeException notOpened) {
+            return false;
+        }
     }
 
     @Override

@@ -5,6 +5,7 @@ import com.shriaikyam.aikyam.pages.FeedPage;
 import com.shriaikyam.aikyam.pages.HomePage;
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.FixMethodOrder;
 import org.junit.Test;
@@ -18,9 +19,12 @@ import org.junit.runners.MethodSorters;
  * signal TC362 sent for the same top post. Both send real affinity signals for the test
  * account on the dev backend, so run them against dev only.
  *
- * TC364 covers iOS PR #704 (Hide all posts from this account). It only checks the option is
- * offered: hiding an account cannot be undone from the app (no unhide, as on Android), and
- * these tests never leave the account changed.
+ * TC364 is for iOS PR #704 (Hide all posts from this account), which was closed without
+ * merging, so the option is not on the app's main. The test skips, naming #704, until the
+ * option is offered; it then only checks the option is there, because hiding an account
+ * cannot be undone from the app (no unhide, as on Android).
+ *
+ * Needs an app build from iOS main with #947 (the feed.post.* identifiers).
  */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class FeedPostOptionsJourneyTest extends BaseTest {
@@ -60,6 +64,8 @@ public class FeedPostOptionsJourneyTest extends BaseTest {
 
         Assert.assertTrue("Toast 'You'll see fewer posts like this' should appear",
                 feed.waitForText("see fewer posts like this", 6));
+        Assert.assertFalse("The post options menu should close after Show less",
+                feed.isPostOptionsSheetVisible());
         // Before #695 Show less removed the post locally; now it must stay.
         Assert.assertEquals("The post should stay in the feed after Show less (nothing shifts up)",
                 before, feed.captureFeedState());
@@ -74,6 +80,8 @@ public class FeedPostOptionsJourneyTest extends BaseTest {
 
         Assert.assertTrue("Toast 'You'll see more posts like this' should appear",
                 feed.waitForText("see more posts like this", 6));
+        Assert.assertFalse("The post options menu should close after Show more",
+                feed.isPostOptionsSheetVisible());
         Assert.assertEquals("The post should stay in the feed after Show more (nothing shifts up)",
                 before, feed.captureFeedState());
     }
@@ -82,8 +90,8 @@ public class FeedPostOptionsJourneyTest extends BaseTest {
     public void TC364_Hide_Account_Option_Offered_On_Others_Post() {
         openVisitorMenu();
 
-        Assert.assertTrue("'" + HIDE_ACCOUNT + "' should be offered on someone else's post",
-                feed.isPostOptionVisible(HIDE_ACCOUNT));
+        Assume.assumeTrue("Needs aikyam-devotee-ios#704 (closed, not merged): '" + HIDE_ACCOUNT
+                + "' is not offered on this build", feed.isPostOptionVisible(HIDE_ACCOUNT));
         Assert.assertTrue("The menu should close without acting", feed.dismissPostOptionsSheet());
     }
 }
