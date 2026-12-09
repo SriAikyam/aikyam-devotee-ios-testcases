@@ -13,8 +13,10 @@ import java.util.stream.Collectors;
 
 public class MusicPage extends BasePage {
 
-    // MusicTopBar's centred title. Not the tab-bar label, which carries tab.music.
-    private final By musicHeaderTitle = id("music.title");
+    // Music home's navigation-bar title (MainTabView sets it only while Music is at its root,
+    // so it is absent on sub-screens and the full player). Not the tab-bar label, which
+    // carries tab.music.
+    private final By musicHeaderTitle = idOrNavBarTitle("music.title", "Music");
 
     // Title Text of every MusicTrackCard on Music home (track and album cards alike - the
     // section's own tap handler decides player vs Album Details). Its label is the card's
