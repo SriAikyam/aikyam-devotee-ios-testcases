@@ -119,7 +119,7 @@ public class BookSevaPage extends BasePage {
 
     /** Opens the date sheet and confirms the date it starts on (the first bookable day). */
     public boolean confirmDefaultDate() {
-        if (!(scrollBackUntilVisible(6, dateField, dateOfSevaLabel) && (isVisibleNow(dateField) || scrollUntilVisible(2, dateField)) && tapFirstVisible(dateField))) {
+        if (!tapDateField()) {
             return false;
         }
         WebElement ok;
@@ -140,7 +140,7 @@ public class BookSevaPage extends BasePage {
 
     /** Opens the date sheet and closes it with Cancel, leaving the form without a date. */
     public boolean cancelDateSheet() {
-        if (!(scrollBackUntilVisible(6, dateField, dateOfSevaLabel) && (isVisibleNow(dateField) || scrollUntilVisible(2, dateField)) && tapFirstVisible(dateField))) {
+        if (!tapDateField()) {
             return false;
         }
         By cancel = AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeButton' AND label == 'Cancel'");
@@ -152,9 +152,22 @@ public class BookSevaPage extends BasePage {
         if (!(isVisibleNow(dateField) || scrollBackUntilVisible(6, dateField))) {
             return false;
         }
-        WebElement field = visibleElements(dateField).get(0);
-        String shown = (field.getAttribute("label") + " " + field.getAttribute("value")).toLowerCase();
-        return !shown.contains("dd/mm/yyyy");
+        List<WebElement> fields = visibleElements(dateField);
+        if (fields.isEmpty()) {
+            return false;
+        }
+        // Positive match: a missing label/value must not count as "date set".
+        String label = fields.get(0).getAttribute("label");
+        String value = fields.get(0).getAttribute("value");
+        return (label != null && label.matches(".*\\d{2}/\\d{2}/\\d{4}.*"))
+                || (value != null && value.matches(".*\\d{2}/\\d{2}/\\d{4}.*"));
+    }
+
+    /** Scrolls to the date field (#947 id) and taps it; the "Date of Seva" title is only a scroll anchor. */
+    private boolean tapDateField() {
+        return scrollBackUntilVisible(6, dateField, dateOfSevaLabel)
+                && (isVisibleNow(dateField) || scrollUntilVisible(2, dateField))
+                && tapFirstVisible(dateField);
     }
 
     public boolean isDevoteeDetailsVisible() {
