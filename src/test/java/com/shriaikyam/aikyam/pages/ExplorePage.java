@@ -299,6 +299,17 @@ public class ExplorePage extends BasePage {
         return isAnyVisible(aboutTab, followAction, pandalName);
     }
 
+    /** Waits up to DEFAULT_TIMEOUT for a temple profile (its Follow button, whatever it
+     * reads: Follow or Following). */
+    public boolean waitForTempleProfile() {
+        try {
+            waitForAnyVisible(followAction, aboutTab);
+            return true;
+        } catch (RuntimeException notOpened) {
+            return false;
+        }
+    }
+
     @Override
     public boolean navigateBack() {
         try {

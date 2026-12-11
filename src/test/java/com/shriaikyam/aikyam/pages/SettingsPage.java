@@ -218,6 +218,7 @@ public class SettingsPage extends BasePage {
     public boolean switchToPersonalAccount() {
         openAccountSwitcherIfClosed();
         return tapFirstVisible(
+                id("priest.settings.account.personal"),
                 id("accountSwitcher.personal"),
                 text("Personal Account"),
                 labelContainsIgnoringCase("Personal account"));
