@@ -158,8 +158,7 @@ public class SevaBookingJourneyTest extends BaseTest {
      * -Daikyam.otherDevoteeName (a second family member on the account). */
     @Test
     public void TC916_Verify_Two_Devotees_Scale_The_Total_By_Price_Type() {
-        String other = System.getProperty("aikyam.otherDevoteeName", "");
-        org.junit.Assume.assumeFalse("Skipping: set aikyam.otherDevoteeName", other.isEmpty());
+        String other = SevaTestConfig.requireOtherDevoteeName();
         BookSevaPage seva = fillValidForm();
         Assert.assertTrue(seva.waitForPaymentReviewScreen());
         BigDecimal one = seva.readFinalTotal();
@@ -248,7 +247,7 @@ public class SevaBookingJourneyTest extends BaseTest {
         driver.runAppInBackground(Duration.ofSeconds(10));
         Assert.assertTrue("The form should still be there", seva.isBookingDetailsScreenVisible());
         Assert.assertEquals("Selected devotees should be kept", count, seva.readTotalDevoteesCount());
-        Assert.assertFalse("The chosen date should be kept", seva.isDateValidationErrorVisible());
+        Assert.assertTrue("The chosen date should be kept", seva.isDateChosen());
     }
 
     @Test

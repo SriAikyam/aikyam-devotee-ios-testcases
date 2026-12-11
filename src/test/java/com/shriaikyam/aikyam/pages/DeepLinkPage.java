@@ -1,5 +1,6 @@
 package com.shriaikyam.aikyam.pages;
 
+import com.shriaikyam.aikyam.utils.DeviceControl;
 import io.appium.java_client.ios.IOSDriver;
 import org.openqa.selenium.By;
 import org.openqa.selenium.StaleElementReferenceException;
@@ -7,6 +8,7 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,10 +28,10 @@ public class DeepLinkPage extends BasePage {
      * equivalent aikyam:// URL, which ShareLinkRouter routes identically. */
     public boolean fire(String url) {
         String link = url.replaceFirst("^https?://[^/]+/", "aikyam://");
-        if (!com.shriaikyam.aikyam.utils.DeviceControl.isSimulator()) {
+        if (!DeviceControl.isSimulator()) {
             // A physical iPhone has no simctl; XCUITest opens the URL on the device itself.
             try {
-                driver.executeScript("mobile: deepLink", java.util.Map.of("url", link, "bundleId", DEV_BUNDLE_ID));
+                driver.executeScript("mobile: deepLink", Map.of("url", link, "bundleId", DEV_BUNDLE_ID));
                 return true;
             } catch (RuntimeException e) {
                 return false;

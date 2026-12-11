@@ -53,7 +53,8 @@ public class BookSevaPage extends BasePage {
     private final By formTitle = AppiumBy.iOSNsPredicateString(
             "type == 'XCUIElementTypeStaticText' AND label IN {'Sevas', 'Book a Seva'}");
     private final By dateOfSevaLabel = text("Date of Seva");
-    private final By dateField = textContains("dd/mm/yyyy");
+    // App PR #947 id: the tappable field (the "Date of Seva" title above it has no tap action).
+    private final By dateField = id("sevas.booking.datefield");
     private final By datePickerOk = AppiumBy.iOSNsPredicateString(
             "type == 'XCUIElementTypeButton' AND label == 'OK'");
     private final By devoteeDetailsLabel = text("Devotee Details");
@@ -71,7 +72,9 @@ public class BookSevaPage extends BasePage {
     // "Review & Pay".
     private final By reviewTitle = text("Review & Pay");
     private final By amountBreakdown = text("Amount Breakdown");
-    private final By totalAmount = text("Total Amount");
+    // App PR #942 renamed it "Total amount"; match either case.
+    private final By totalAmount = AppiumBy.iOSNsPredicateString(
+            "type == 'XCUIElementTypeStaticText' AND label ==[c] 'Total Amount'");
     private final By proceedToPayment = AppiumBy.iOSNsPredicateString(
             "type == 'XCUIElementTypeButton' AND label == 'Proceed to Payment'");
 
@@ -116,7 +119,7 @@ public class BookSevaPage extends BasePage {
 
     /** Opens the date sheet and confirms the date it starts on (the first bookable day). */
     public boolean confirmDefaultDate() {
-        if (!(scrollBackUntilVisible(6, dateField, dateOfSevaLabel) && tapFirstVisible(dateField, dateOfSevaLabel))) {
+        if (!(scrollBackUntilVisible(6, dateField, dateOfSevaLabel) && (isVisibleNow(dateField) || scrollUntilVisible(2, dateField)) && tapFirstVisible(dateField))) {
             return false;
         }
         WebElement ok;
@@ -137,11 +140,21 @@ public class BookSevaPage extends BasePage {
 
     /** Opens the date sheet and closes it with Cancel, leaving the form without a date. */
     public boolean cancelDateSheet() {
-        if (!(scrollBackUntilVisible(6, dateField, dateOfSevaLabel) && tapFirstVisible(dateField, dateOfSevaLabel))) {
+        if (!(scrollBackUntilVisible(6, dateField, dateOfSevaLabel) && (isVisibleNow(dateField) || scrollUntilVisible(2, dateField)) && tapFirstVisible(dateField))) {
             return false;
         }
         By cancel = AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeButton' AND label == 'Cancel'");
         return tapFirstVisible(cancel) && waitUntilGone(datePickerOk);
+    }
+
+    /** True when the date field no longer shows its DD/MM/YYYY placeholder, i.e. a date is set. */
+    public boolean isDateChosen() {
+        if (!(isVisibleNow(dateField) || scrollBackUntilVisible(6, dateField))) {
+            return false;
+        }
+        WebElement field = visibleElements(dateField).get(0);
+        String shown = (field.getAttribute("label") + " " + field.getAttribute("value")).toLowerCase();
+        return !shown.contains("dd/mm/yyyy");
     }
 
     public boolean isDevoteeDetailsVisible() {
@@ -230,8 +243,12 @@ public class BookSevaPage extends BasePage {
         return true;
     }
 
+    /** The duplicate check runs after getCurrentUser() and an orders lookup, so on a slow backend the
+     * prompt is late: wait for whichever outcome comes first, then look at which one it was. */
     private void acceptDuplicatePromptIfShown() {
-        duplicatePromptShown = isVisibleNow(duplicateBookAgain);
+        waitFor(Duration.ofSeconds(20), duplicateBookAgain, reviewTitle, proceedToPayment, dateError, devoteeError,
+                AppiumBy.className("XCUIElementTypeAlert"));
+        duplicatePromptShown = !visibleElements(duplicateBookAgain).isEmpty();
         if (duplicatePromptShown) {
             tapFirstVisible(duplicateBookAgain);
         }
@@ -267,7 +284,7 @@ public class BookSevaPage extends BasePage {
         return true;
     }
 
-    /** The order went out and the app moved on, or showed an alert explaining why not. */
+    /** Text of the frontmost alert, or null if there is none. */
     public String readAlertMessage() {
         List<WebElement> alerts = driver.findElements(AppiumBy.className("XCUIElementTypeAlert"));
         if (alerts.isEmpty()) {

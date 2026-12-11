@@ -96,7 +96,7 @@ public class SevaNetworkTest extends BaseTest {
         SevaPaymentPage pay = new SevaPaymentPage(driver);
         Assert.assertTrue(pay.enterEmail(SevaTestConfig.TEST_EMAIL));
         SevaTestConfig.askPerson("turn airplane mode ON", TOGGLE_SECONDS);
-        seva.tapProceedToPaymentInPayUTestMode();
+        Assert.assertTrue("Proceed to Payment should be tapped", seva.tapProceedToPaymentInPayUTestMode());
         Assert.assertFalse("PayU must not open offline", pay.waitForPayUCheckout(Duration.ofSeconds(15)));
         Assert.assertFalse("No raw technical error offline", pay.isRawTechnicalErrorVisible());
     }

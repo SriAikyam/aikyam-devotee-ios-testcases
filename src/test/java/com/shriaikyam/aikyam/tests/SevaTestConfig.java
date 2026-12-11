@@ -9,6 +9,7 @@ import org.junit.Assume;
  *   aikyam.sevaTempleLink   temple short link, e.g. aikyam://p/<code>. Needed by every booking test.
  *   aikyam.sevaTempleId     alternative to the link: aikyam://temples/<id> is built from it.
  *   aikyam.selfDevoteeName  the devotee name as listed on the booking form (e.g. "Rakshitha").
+ *   aikyam.otherDevoteeName a second family member on the booking form (TC916).
  *   aikyam.ownOrderId       SEVA INSTANCE id (UUID) of an order of the logged-in devotee; order links
  *                           aikyam://orders/{id} and booking pushes carry this id, not the ORD number.
  *   aikyam.ownBookingNo     the same order's number as shown in Order History, without "ORD".
@@ -42,6 +43,12 @@ final class SevaTestConfig {
         String self = System.getProperty("aikyam.selfDevoteeName", "").trim();
         requireInput("set -Daikyam.selfDevoteeName to the devotee name on the booking form", !self.isEmpty());
         return self;
+    }
+
+    static String requireOtherDevoteeName() {
+        String other = System.getProperty("aikyam.otherDevoteeName", "").trim();
+        requireInput("set -Daikyam.otherDevoteeName to a second family member on the booking form", !other.isEmpty());
+        return other;
     }
 
     static String requireOwnOrderId() {
