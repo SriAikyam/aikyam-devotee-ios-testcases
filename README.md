@@ -51,6 +51,11 @@ simulator its own WebDriverAgent port when two runs share a Mac).
 The page objects find elements by accessibility identifier, so run against an app build from
 iOS `main` that includes aikyam-devotee-ios#947, which added them.
 
+The deep-link and notification suites additionally need the `header.account` identifier on the
+tab-header avatar (iOS commit `779bde1b`). It is id-only, with no label fallback, because the
+avatar has no stable English label to match on — so account switching, the Priest switch-back,
+and `BaseTest`'s safety net all require a build at or past that commit.
+
 Cases that need a dev-catalogue entity id are skipped (with the reason) until it is supplied:
 `-Dtestdata.postId=`, `-Dtestdata.userId=`, `-Dtestdata.musicTrackId=`,
 `-Dtestdata.musicAlbumId=` (see `data/TestData.java` for how to find one).

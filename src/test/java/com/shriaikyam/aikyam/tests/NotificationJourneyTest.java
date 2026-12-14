@@ -9,14 +9,13 @@ import com.shriaikyam.aikyam.pages.MusicPage;
 import com.shriaikyam.aikyam.pages.ProfilePage;
 import com.shriaikyam.aikyam.pages.SettingsPage;
 import com.shriaikyam.aikyam.utils.DeviceControl;
+import io.appium.java_client.AppiumBy;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
-
-import io.appium.java_client.AppiumBy;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 
@@ -107,26 +106,22 @@ public class NotificationJourneyTest extends BaseTest {
         Assert.assertTrue("The live stream player must open", links.isLivePlayerShown(LAND));
     }
 
-    /** assertLivePlayer + verifies the specific video id is in the web view URL.
-     * Distinguishes TC290 (ISKCON) from TC291 (Shirdi): if the fallback list iterated
-     * and returned the first entry for both ids, the URL check catches it. */
+    /** assertLivePlayer + a hard check that the web view's URL carries the expected video id.
+     * This is the whole point of TC290 (ISKCON) vs TC291 (Shirdi): if the fallback list returned
+     * the first entry for both ids, only the URL tells them apart. So the web view and its URL are
+     * required, not best-effort — a build where XCUITest can't expose the URL must fail here loudly
+     * rather than let both cases pass without distinguishing the stream. */
     private void assertLivePlayerForStream(String expectedVideoId) {
         assertLivePlayer();
         By webView = AppiumBy.iOSClassChain("**/XCUIElementTypeWebView");
-        try {
-            WebElement wv = driver.findElements(webView).stream()
-                    .filter(org.openqa.selenium.WebElement::isDisplayed)
-                    .findFirst().orElse(null);
-            if (wv != null) {
-                String url = wv.getAttribute("URL");
-                Assert.assertTrue(
-                        "Live player URL must contain videoId=" + expectedVideoId
-                                + " — received: " + url,
-                        url != null && url.contains(expectedVideoId));
-            }
-        } catch (RuntimeException ignored) {
-            // URL attribute is best-effort on XCUITest; primary assertion (player open) is above.
-        }
+        WebElement wv = driver.findElements(webView).stream()
+                .filter(WebElement::isDisplayed)
+                .findFirst().orElse(null);
+        Assert.assertNotNull("Live stream player must render a web view so the stream id can be verified", wv);
+        String url = wv.getAttribute("URL");
+        Assert.assertTrue(
+                "Live player URL must contain videoId=" + expectedVideoId + " — received: " + url,
+                url != null && url.contains(expectedVideoId));
     }
 
     // =========================================================================

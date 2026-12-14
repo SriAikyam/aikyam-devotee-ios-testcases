@@ -105,7 +105,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     public void TC240_Verify_Shared_Post_Link_Opens_Post_While_App_Running_And_Back_Returns_Home() {
         String[] shared = shareFirstPost();
-        Assert.assertTrue(links.fire(shared[0]));
+        links.fire(shared[0]);
         assertPostOpen(shared[1]);
         BasePage.navigateBack(driver);
         Assert.assertTrue("Back must return to the Home feed", links.isHomeFeedShown(Duration.ofSeconds(15)));
@@ -116,7 +116,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     public void TC241_Verify_Shared_Post_Link_Opens_Post_From_Cold_Start_Still_Logged_In() {
         String[] shared = shareFirstPost();
         Assert.assertTrue(links.forceStopApp());
-        Assert.assertTrue(links.fire(shared[0]));
+        links.fire(shared[0]);
         assertPostOpen(shared[1]);
         Assert.assertFalse("Must not be sent to login", links.isShown(links.byContainsText("Enter your phone")));
         BasePage.navigateBack(driver);
@@ -128,13 +128,13 @@ public class DeepLinkJourneyTest extends BaseTest {
     public void TC242_Verify_Custom_Scheme_Short_Link_Opens_Post() {
         String[] shared = shareFirstPost();
         String code = shared[0].substring(shared[0].lastIndexOf('/') + 1);
-        Assert.assertTrue(links.fire("aikyam://p/" + code));
+        links.fire("aikyam://p/" + code);
         assertPostOpen(shared[1]);
     }
 
     @Test
     public void TC243_Verify_Unknown_Short_Code_Link_Stays_On_Home_Without_Crash() {
-        Assert.assertTrue(links.fire("https://api-dev.shriaikyam.com/p/zzzzzzzzzz"));
+        links.fire("https://api-dev.shriaikyam.com/p/zzzzzzzzzz");
         Assert.assertTrue("Unresolvable short link must leave the Home feed showing",
                 links.isHomeFeedShown(Duration.ofSeconds(15)));
         Assert.assertFalse(links.isShown(links.byDesc(COMPOSER)));
@@ -143,7 +143,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     @Ignore("Error-state assertions do not match what the app renders - script defect, fix pending.")
     public void TC244_Verify_Unknown_Post_Id_Link_Shows_Load_Error_And_Back_Returns_Home() {
-        Assert.assertTrue(links.fire("https://m.shriaikyam.com/posts/doesnotexist123"));
+        links.fire("https://m.shriaikyam.com/posts/doesnotexist123");
         Assert.assertTrue("Shared-post error state must show", links.waitForText(POST_ERROR, LAND));
         Assert.assertTrue(links.isShown(links.byText("Retry")));
         Assert.assertTrue("Back button must be offered", links.isShown(links.byText("Back")));
@@ -153,10 +153,10 @@ public class DeepLinkJourneyTest extends BaseTest {
 
     @Test
     public void TC245_Verify_Malformed_Links_Are_Ignored_And_App_Stays_On_Home() {
-        Assert.assertTrue(links.fire("https://m.shriaikyam.com/posts/bad%20id!"));
+        links.fire("https://m.shriaikyam.com/posts/bad%20id!");
         Assert.assertTrue("Bad id shape must be ignored", links.isHomeFeedShown(Duration.ofSeconds(10)));
         Assert.assertFalse(links.isShown(links.byText(POST_ERROR)));
-        Assert.assertTrue(links.fire("https://m.shriaikyam.com/posts/"));
+        links.fire("https://m.shriaikyam.com/posts/");
         Assert.assertTrue("Link without an id must be ignored", links.isHomeFeedShown(Duration.ofSeconds(10)));
         Assert.assertFalse(links.isShown(links.byText(POST_ERROR)));
     }
@@ -174,14 +174,14 @@ public class DeepLinkJourneyTest extends BaseTest {
         links.closeShareSheet();
         Assert.assertNotNull("Profile share sheet must preview a short link", link);
         links.returnHome();
-        Assert.assertTrue(links.fire(link));
+        links.fire(link);
         Assert.assertTrue("Link must open the user profile showing " + handle,
                 links.waitForText(handle, LAND) && links.isShown(links.byDesc("Share")));
     }
 
     @Test
     public void TC247_Verify_Unknown_Temple_Id_Link_Shows_Error_Without_Crash() {
-        Assert.assertTrue(links.fire("https://m.shriaikyam.com/temples/doesnotexist123"));
+        links.fire("https://m.shriaikyam.com/temples/doesnotexist123");
         Assert.assertTrue("Temple error state must show", links.waitForText("Error loading temple details", LAND));
         Assert.assertTrue(links.isShown(links.byText("Retry")));
     }
@@ -189,7 +189,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     @Ignore("Error-state assertions do not match what the app renders - script defect, fix pending.")
     public void TC248_Verify_Unknown_Event_Id_Link_Shows_Error_Without_Crash() {
-        Assert.assertTrue(links.fire("https://m.shriaikyam.com/events/doesnotexist123"));
+        links.fire("https://m.shriaikyam.com/events/doesnotexist123");
         Assert.assertTrue("Event error state must show", links.waitForText("getEventDetail failed: HTTP 404", LAND));
         Assert.assertTrue(links.isShown(links.byText("Retry")));
     }
@@ -200,7 +200,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     @Ignore("Error-state assertions do not match what the app renders - script defect, fix pending.")
     public void TC249_Verify_Unknown_User_Id_Link_Opens_Profile_Screen_Without_Crash() {
-        Assert.assertTrue(links.fire("https://m.shriaikyam.com/u/doesnotexist123"));
+        links.fire("https://m.shriaikyam.com/u/doesnotexist123");
         Assert.assertTrue("User profile screen for the linked id must show",
                 links.waitForText("@doesnotexist123", LAND) && links.isShown(links.byDesc("Back")));
     }

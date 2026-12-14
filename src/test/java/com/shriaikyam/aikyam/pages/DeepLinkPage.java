@@ -34,12 +34,12 @@ public class DeepLinkPage extends BasePage {
      *
      * `mobile: deepLink` works on simulators and physical devices alike. It is not wrapped:
      * a rejected command (dead session, unsupported driver) must fail the test with its real
-     * cause instead of falling back and reporting success. Returns true once the OS has
-     * accepted the URL - WHERE it routed is for the caller's assertions to check. */
-    public boolean fire(String url) {
+     * cause instead of falling back and reporting success. void, not boolean: a successful
+     * dispatch says nothing about WHERE the link routed, so there is no meaningful pass/fail to
+     * return - the caller's own assertions check the destination. */
+    public void fire(String url) {
         String link = url.replaceFirst("^https?://[^/]+/", "aikyam://");
         driver.executeScript("mobile: deepLink", Map.of("url", link, "bundleId", DEV_BUNDLE_ID));
-        return true;
     }
 
     /** Dev bundle only; app data (and so the login) is kept. */
@@ -224,6 +224,14 @@ public class DeepLinkPage extends BasePage {
             if (!isTabSelected(tabId) || isBackShownNow()) {
                 return false;
             }
+            // Sample a few times per second rather than busy-looping two findElements calls flat out
+            // for the whole window; a late push still trips the checks on the next iteration.
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
         } while (System.nanoTime() < deadline);
         return true;
     }
@@ -306,8 +314,13 @@ public class DeepLinkPage extends BasePage {
             String udid = System.getProperty("appium.udid", "booted");
             Process p = new ProcessBuilder("xcrun", "simctl", "push", udid, DEV_BUNDLE_ID, tmp.toString())
                     .redirectErrorStream(true).start();
-            p.getInputStream().readAllBytes();
-            return p.waitFor() == 0;
+            String output = new String(p.getInputStream().readAllBytes());
+            int exit = p.waitFor();
+            if (exit != 0) {
+                // Without this a failed push surfaces only as "banner never appeared" much later.
+                System.err.println("[DeepLinkPage] `simctl push` failed (exit " + exit + "): " + output.trim());
+            }
+            return exit == 0;
         } catch (IOException e) {
             return false;
         } catch (InterruptedException e) {

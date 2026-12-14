@@ -31,9 +31,17 @@ public class PriestDeepLinkJourneyTest extends BaseTest {
 
     private DeepLinkPage links;
 
+    // Set true whenever @After can't restore the personal account: the session is then stranded on
+    // the temple context, so the next @Before fails loudly instead of letting every later case fail
+    // for the wrong reason. Cleared on a confirmed switch back.
+    private static boolean personalAccountResetFailed = false;
+
     @Before
     public void switchToTempleAccount() {
         Assume.assumeTrue(DeviceControl.SIMULATOR_ONLY_SEEDED_ACCOUNT, DeviceControl.isSimulator());
+        Assert.assertFalse("A previous test could not switch back to the personal account; the session is "
+                + "stranded on the temple context. Reset the simulator/account before re-running.",
+                personalAccountResetFailed);
         links = new DeepLinkPage(driver);
         Assert.assertTrue("Precondition: Settings hub opens", new ProfilePage(driver).openSettingsHub());
         Assert.assertTrue("Precondition: temple account selectable", new SettingsPage(driver).switchToTempleAccount());
@@ -47,16 +55,19 @@ public class PriestDeepLinkJourneyTest extends BaseTest {
             ProfilePage profile = new ProfilePage(driver);
             boolean hubOpen = profile.openSettingsHub();
             if (!hubOpen) {
+                personalAccountResetFailed = true;
                 System.err.println("[PriestDeepLinkJourneyTest] WARNING: Settings hub did not open — "
-                        + "account may still be on the temple context. Next test may fail.");
+                        + "account still on the temple context. Next @Before will fail loudly.");
                 return;
             }
             boolean switched = new SettingsPage(driver).switchToPersonalAccount();
+            personalAccountResetFailed = !switched;
             if (!switched) {
                 System.err.println("[PriestDeepLinkJourneyTest] WARNING: switchToPersonalAccount returned "
-                        + "false — account may still be on the temple context.");
+                        + "false — account still on the temple context. Next @Before will fail loudly.");
             }
         } catch (RuntimeException e) {
+            personalAccountResetFailed = true;
             // cleanup must not mask the test verdict, but log so the failure is diagnosable
             System.err.println("[PriestDeepLinkJourneyTest] WARNING: @After cleanup threw: " + e.getMessage());
         }
