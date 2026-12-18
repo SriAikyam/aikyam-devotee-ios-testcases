@@ -57,6 +57,8 @@ public class DeepLinkJourneyTest extends BaseTest {
         // to see the filter change.
         links.selectAllPosts();
         Assert.assertTrue("Precondition: Home feed on All Posts", links.isHomeFeedShown(LAND));
+        Assert.assertFalse("Precondition: the Live-feed probe must not match All Posts",
+                links.isLiveFeedShown(Duration.ZERO));
     }
 
     @After
@@ -204,7 +206,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     public void TC249_Verify_Unknown_User_Id_Link_Opens_Profile_Screen_Without_Crash() {
         links.fire("https://m.shriaikyam.com/u/doesnotexist123");
         Assert.assertTrue("User profile screen for the linked id must show",
-                links.waitForText("@doesnotexist123", LAND) && links.isShown(links.byDesc("Back")));
+                links.waitForText("@doesnotexist123", LAND) && links.isShown(links.byText("Back")));
     }
 
     // -------------------------------------------------------------------------
@@ -335,13 +337,12 @@ public class DeepLinkJourneyTest extends BaseTest {
     public void TC265_Verify_Stotragalu_Deep_Link_Opens_Stotragalu_Mini_App_Web_View() {
         links.fire("aikyam://stotragalu");
         Assert.assertTrue("The Stotragalu mini-app must open", links.isMiniAppShown(MINI_APP_LONG, STOTRAGALU));
-        Assert.assertTrue("Mini-apps live on the Apps tab", links.isTabSelected("tab.apps"));
         Assert.assertTrue("Mini-apps open inside the Apps tab", links.isTabSelected("tab.apps"));
     }
 
     // -------------------------------------------------------------------------
-    // TC266-TC268: entity links. Music ids are dev-catalogue data (TestData); the stream id
-    // is compiled into the app's fallback list, so TC268 always runs.
+    // TC266-TC268: entity links. Music ids are dev-catalogue data (TestData); TC268 needs a
+    // stream that is live at run time (-Dtestdata.liveStreamId) and skips until it is set.
     // -------------------------------------------------------------------------
 
     @Test

@@ -23,6 +23,9 @@ import static com.shriaikyam.aikyam.pages.DeepLinkPage.payload;
  *
  * Each case switches the session to the seeded temple account and back on its own, so it
  * does not depend on PriestTest or on run order.
+ *
+ * TC314 and the positive control in TC258/TC315 use the ISKCON fallback stream and need it to
+ * be LIVE at run time.
  */
 public class PriestDeepLinkJourneyTest extends BaseTest {
 
@@ -80,6 +83,7 @@ public class PriestDeepLinkJourneyTest extends BaseTest {
         Assert.assertTrue("Not routable for a temple account - Temple tab must stay, nothing pushed",
                 links.staysOnTab("tab.temple", SETTLE));
         Assert.assertFalse("Orders (tab id 3) must not open", links.isTabSelected("tab.orders"));
+        assertLinksStillRoute();
     }
 
     @Test
@@ -89,6 +93,16 @@ public class PriestDeepLinkJourneyTest extends BaseTest {
             Assert.assertTrue(link + " is not routable for a temple account - Temple tab must stay",
                     links.staysOnTab("tab.temple", SETTLE));
         }
+        assertLinksStillRoute();
+    }
+
+    /** Positive control: a stream link still routes for a temple account, so a link that never
+     * reached the app can't pass the "Temple tab must stay" cases. Only delivery matters here,
+     * so the player or the Live feed both count. */
+    private void assertLinksStillRoute() {
+        links.fire("aikyam://streams/" + TestData.STREAM_VIDEO_ID_ISKCON);
+        Assert.assertTrue("Control: a stream link must still route (was the blocked link even delivered?)",
+                links.isLivePlayerShown(LAND) || links.isLiveFeedShown(Duration.ofSeconds(5)));
     }
 
     /** liveId resolves through routeDeepLink to a pushed route, not a tab switch, so the

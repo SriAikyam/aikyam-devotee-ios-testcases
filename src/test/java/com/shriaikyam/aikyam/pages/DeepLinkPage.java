@@ -5,6 +5,7 @@ import io.appium.java_client.appmanagement.ApplicationState;
 import io.appium.java_client.ios.IOSDriver;
 import org.openqa.selenium.By;
 import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -12,7 +13,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -198,7 +201,7 @@ public class DeepLinkPage extends BasePage {
     /** As {@link #isMiniAppShown(String, Duration)}, for any of several names - e.g. Stotragalu,
      * whose JavaScript retitles the page in Kannada ("ಸ್ತೋತ್ರಗಳು") after mount. */
     public boolean isMiniAppShown(Duration timeout, String... titles) {
-        java.util.List<By> marks = new java.util.ArrayList<>();
+        List<By> marks = new ArrayList<>();
         for (String title : titles) {
             String t = predicateLiteral(title);
             marks.add(AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeWebView' AND label == " + t));
@@ -228,7 +231,7 @@ public class DeepLinkPage extends BasePage {
                     .ignoring(StaleElementReferenceException.class)
                     .until(d -> !isTabSelected(tabId) || isBackShownNow());
             return false;
-        } catch (org.openqa.selenium.TimeoutException e) {
+        } catch (TimeoutException e) {
             return true;
         }
     }

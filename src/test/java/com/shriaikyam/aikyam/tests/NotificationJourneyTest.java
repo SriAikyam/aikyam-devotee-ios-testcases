@@ -34,6 +34,10 @@ import static com.shriaikyam.aikyam.pages.DeepLinkPage.payload;
  *   > any other deeplink, routed like a fired URL.
  *
  * Simulator only. Notification permission is granted once per run (DeepLinkPage.allowNotifications).
+ *
+ * The player cases (TC290, TC291, TC294, TC295, TC297, TC298, TC313) use the app's fallback
+ * stream ids (ISKCON, Shirdi) and need those streams to be LIVE at run time: an offline stream
+ * falls back to the Live feed and these fail. A failure there means check the stream first.
  */
 public class NotificationJourneyTest extends BaseTest {
 
@@ -71,6 +75,8 @@ public class NotificationJourneyTest extends BaseTest {
         // Start from All Posts so the Live-feed cases can see the filter change.
         links.selectAllPosts();
         Assert.assertTrue("Precondition: Home feed on All Posts", links.isHomeFeedShown(LAND));
+        Assert.assertFalse("Precondition: the Live-feed probe must not match All Posts",
+                links.isLiveFeedShown(Duration.ZERO));
     }
 
     @After
@@ -284,7 +290,7 @@ public class NotificationJourneyTest extends BaseTest {
     @Test
     public void TC290_Notify_LiveId_Known_Stream_Opens_Live_Player() {
         notifyAndTap("ISKCON Bangalore is live", "liveId", ISKCON);
-        assertLivePlayer();
+        assertLivePlayerForStream(ISKCON);
     }
 
     /** The second fallback entry in resolveStream must open its own player, not ISKCON's.
@@ -314,7 +320,7 @@ public class NotificationJourneyTest extends BaseTest {
     @Test
     public void TC294_Notify_Deeplink_StreamId_Opens_Live_Player() {
         notifyAndTap("ISKCON live stream", "deeplink", "aikyam://streams/" + ISKCON);
-        assertLivePlayer();
+        assertLivePlayerForStream(ISKCON);
     }
 
     // =========================================================================
@@ -397,7 +403,8 @@ public class NotificationJourneyTest extends BaseTest {
         notifyAndTap("Shared post", "postId", UNKNOWN);
         Assert.assertTrue("The post screen's error state must show", links.isPostErrorShown(LAND));
         Assert.assertTrue("Back must be offered", links.isBackShownNow());
-        driver.findElement(links.byDesc("Back")).click();
+        // iOS 26's back button is name="chevron.left"; accessibilityId("Back") never matches it.
+        driver.findElement(links.byText("Back")).click();
         Assert.assertTrue("Back must land on the Home feed", links.isHomeFeedShown(Duration.ofSeconds(15)));
     }
 

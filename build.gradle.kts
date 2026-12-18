@@ -7,6 +7,9 @@ java {
     toolchain { languageVersion = JavaLanguageVersion.of(17) }
 }
 
+// Test sources contain Kannada (Stotragalu's title); don't depend on the JVM's default locale.
+tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
+
 repositories {
     mavenCentral()
 }
