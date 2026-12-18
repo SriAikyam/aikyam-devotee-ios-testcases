@@ -94,6 +94,13 @@ public class NotificationJourneyTest extends BaseTest {
         Assert.assertTrue("Precondition: Events tab selected", links.waitForTabSelected("tab.events", LAND));
     }
 
+    /** Positive control for the "nothing happened" cases: a routable notification right after
+     * proves the app is still processing taps, so a dropped one can't pass them. */
+    private void assertNotificationsStillRoute() {
+        notifyAndTap("Control", "screen", "explore");
+        assertTab("tab.explore");
+    }
+
     private void assertTab(String tabId) {
         Assert.assertTrue(tabId + " must be selected", links.waitForTabSelected(tabId, LAND));
         Assert.assertFalse("A tab switch pushes nothing", links.isBackShownNow());
@@ -374,6 +381,7 @@ public class NotificationJourneyTest extends BaseTest {
     public void TC299_Notify_No_Routing_Payload_Does_Not_Navigate() {
         notifyAndTap("Generic notification");
         Assert.assertTrue("No route - Home must stay, nothing pushed", links.staysOnHome(SETTLE));
+        assertNotificationsStillRoute();
     }
 
     /** A screen value NotificationHandler does not know resolves to nothing. */
@@ -381,6 +389,7 @@ public class NotificationJourneyTest extends BaseTest {
     public void TC318_Notify_Unknown_Screen_Value_Does_Not_Navigate() {
         notifyAndTap("Unknown screen", "screen", "unknown_screen_value");
         Assert.assertTrue("Unknown screen - Home must stay, nothing pushed", links.staysOnHome(SETTLE));
+        assertNotificationsStillRoute();
     }
 
     @Test

@@ -34,6 +34,8 @@ public class DeepLinkJourneyTest extends BaseTest {
     private static final String POST_ERROR = "Unable to load this shared post.";
     /** PostDetailView's inline comment composer - only the post detail screen has it. */
     private static final String COMPOSER = "postDetail.commentInput";
+    /** Stotragalu's <title>, and the Kannada name its JavaScript retitles the page to. */
+    private static final String[] STOTRAGALU = {"Stotragalu", "ಸ್ತೋತ್ರಗಳು"};
 
     @Override
     protected boolean reuseDriverAcrossTests() {
@@ -220,6 +222,21 @@ public class DeepLinkJourneyTest extends BaseTest {
         Assert.assertFalse(link + " is a tab switch - nothing may be pushed", links.isBackShownNow());
     }
 
+    /** A link the router must reject: Home stays with nothing pushed, then the positive control. */
+    private void assertIgnored(String url) {
+        links.fire(url);
+        Assert.assertTrue("Not routable - Home must stay, nothing pushed: " + url, links.staysOnHome(SETTLE));
+        assertLinksStillRoute();
+    }
+
+    /** Positive control for the "nothing happened" cases: fire() is void, so a link that never
+     * reached the app would pass them. A valid link right after proves links are being delivered. */
+    private void assertLinksStillRoute() {
+        links.fire("aikyam://explore");
+        Assert.assertTrue("Control: a valid link must still route (was the rejected one even delivered?)",
+                links.waitForTabSelected("tab.explore", LAND));
+    }
+
     @Test
     public void TC255_Verify_Explore_Deep_Link_Switches_To_Explore_Tab_Not_Push_On_Home() {
         links.fire("aikyam://explore");
@@ -317,7 +334,8 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     public void TC265_Verify_Stotragalu_Deep_Link_Opens_Stotragalu_Mini_App_Web_View() {
         links.fire("aikyam://stotragalu");
-        Assert.assertTrue("The Stotragalu mini-app must open", links.isAnyMiniAppShown(MINI_APP_LONG));
+        Assert.assertTrue("The Stotragalu mini-app must open", links.isMiniAppShown(MINI_APP_LONG, STOTRAGALU));
+        Assert.assertTrue("Mini-apps live on the Apps tab", links.isTabSelected("tab.apps"));
         Assert.assertTrue("Mini-apps open inside the Apps tab", links.isTabSelected("tab.apps"));
     }
 
@@ -342,14 +360,13 @@ public class DeepLinkJourneyTest extends BaseTest {
         Assert.assertTrue("The album's details must open", new MusicPage(driver).isAlbumDetailsVisible());
     }
 
+    /** Needs a stream that is live at run time: an offline one falls back to the Live feed
+     * (TC269 covers the fallback), which a strict player check can't tell from a broken link. */
     @Test
     public void TC268_Verify_Stream_Id_Deep_Link_Opens_Live_Stream_Player() {
-        links.fire("aikyam://streams/" + TestData.STREAM_VIDEO_ID_ISKCON);
-        boolean playerOpens = links.isLivePlayerShown(LAND);
-        // If the stream is currently offline the router falls back to .liveTab; accept either outcome.
-        boolean liveFeedOpens = !playerOpens && links.isLiveFeedShown(Duration.ofSeconds(10));
-        Assert.assertTrue("Stream ID link must open the player (live) or Live feed (offline)",
-                playerOpens || liveFeedOpens);
+        Assume.assumeTrue(TestData.missing("liveStreamId"), TestData.isSet(TestData.LIVE_STREAM_ID));
+        links.fire("aikyam://streams/" + TestData.LIVE_STREAM_ID);
+        Assert.assertTrue("A live stream's link must open the player", links.isLivePlayerShown(LAND));
     }
 
     // -------------------------------------------------------------------------
@@ -388,20 +405,17 @@ public class DeepLinkJourneyTest extends BaseTest {
     /** aikyamNoIdDestination needs a sub-path AND an id under music; one segment is nil. */
     @Test
     public void TC273_Verify_Music_Tracks_Without_Id_Is_Not_Routable_App_Stays_On_Home() {
-        links.fire("aikyam://music/tracks");
-        Assert.assertTrue("Not routable - Home must stay, nothing pushed", links.staysOnHome(SETTLE));
+        assertIgnored("aikyam://music/tracks");
     }
 
     @Test
     public void TC274_Verify_Music_Albums_Without_Id_Is_Not_Routable_App_Stays_On_Home() {
-        links.fire("aikyam://music/albums");
-        Assert.assertTrue("Not routable - Home must stay, nothing pushed", links.staysOnHome(SETTLE));
+        assertIgnored("aikyam://music/albums");
     }
 
     @Test
     public void TC275_Verify_Unrecognised_Deep_Link_Host_Is_Ignored_App_Stays_On_Home() {
-        links.fire("aikyam://" + UNKNOWN);
-        Assert.assertTrue("Unknown host - Home must stay, nothing pushed", links.staysOnHome(SETTLE));
+        assertIgnored("aikyam://" + UNKNOWN);
     }
 
     /** No-id hosts require an empty path, and none of these hosts is an entity type, so an
@@ -414,19 +428,18 @@ public class DeepLinkJourneyTest extends BaseTest {
             links.fire(url);
             Assert.assertTrue("Not routable - Home must stay, nothing pushed: " + url, links.staysOnHome(SETTLE));
         }
+        assertLinksStillRoute();
     }
 
     /** Space and ! fail ShareLinkRouter.isValidId. */
     @Test
     public void TC277_Verify_Malformed_Music_Track_Id_Is_Not_Routable_App_Stays_On_Home() {
-        links.fire("aikyam://music/tracks/bad%20track%21");
-        Assert.assertTrue("Malformed id - Home must stay, nothing pushed", links.staysOnHome(SETTLE));
+        assertIgnored("aikyam://music/tracks/bad%20track%21");
     }
 
     @Test
     public void TC278_Verify_Malformed_Stream_Id_Is_Not_Routable_App_Stays_On_Home() {
-        links.fire("aikyam://streams/bad%20id%21");
-        Assert.assertTrue("Malformed id - Home must stay, nothing pushed", links.staysOnHome(SETTLE));
+        assertIgnored("aikyam://streams/bad%20id%21");
     }
 
     // -------------------------------------------------------------------------
@@ -441,7 +454,7 @@ public class DeepLinkJourneyTest extends BaseTest {
         links.fire("aikyam://panchang");
         Assert.assertTrue("Panchang must open first", links.isMiniAppShown("Panchang", LAND));
         links.fire("aikyam://stotragalu");
-        Assert.assertTrue("Stotragalu must replace it", links.isAnyMiniAppShown(MINI_APP_LONG));
+        Assert.assertTrue("Stotragalu must replace it", links.isMiniAppShown(MINI_APP_LONG, STOTRAGALU));
         Assert.assertFalse("Panchang must be gone", links.isMiniAppShown("Panchang", Duration.ZERO));
     }
 
@@ -455,11 +468,13 @@ public class DeepLinkJourneyTest extends BaseTest {
      * Either way, the subsequent aikyam://events bare link must clear whatever was pushed. */
     @Test
     public void TC305_Verify_Tab_Switch_Deeplink_Resets_Navigation_Stack_To_Root() {
-        links.fire("aikyam://events/" + UNKNOWN);
-        // Event details route to Events tab (devotee) or Home tab (priest); Back appears either way.
-        boolean backShown = links.waitFor(links.byText("Back"), LAND);
-        Assume.assumeTrue("Event details push did not register (unknown id may have been rejected)", backShown);
+        Assume.assumeTrue(TestData.missing("eventId"), TestData.isSet(TestData.EVENT_ID));
+        links.fire("aikyam://events/" + TestData.EVENT_ID);
+        // This class runs on a devotee account: event details push onto the Events tab.
+        Assert.assertTrue("Event details must push onto Events", links.waitForTabSelected("tab.events", LAND));
+        Assert.assertTrue("Event details must offer Back", links.waitFor(links.byText("Back"), LAND));
         links.fire("aikyam://events");
+        Assert.assertTrue("Events must stay selected", links.isTabSelected("tab.events"));
         Assert.assertTrue("The Events root must show", new EventsPage(driver).isEventsScreenVisible());
         Assert.assertTrue("The pushed screen must be cleared", links.waitForBackGone(SETTLE));
     }

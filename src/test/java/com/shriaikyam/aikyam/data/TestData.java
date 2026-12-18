@@ -40,6 +40,14 @@ public final class TestData {
     /** An album id from the dev music catalogue. */
     public static final String MUSIC_ALBUM_ID = System.getProperty("testdata.musicAlbumId");
 
+    /** A YouTube video id that is LIVE at run time (the fallback-list ids may be offline, and an
+     * offline stream falls back to the Live feed, which a strict player check can't tell from a
+     * broken link). */
+    public static final String LIVE_STREAM_ID = System.getProperty("testdata.liveStreamId");
+
+    /** An event id that resolves on dev, so event details really push. */
+    public static final String EVENT_ID = System.getProperty("testdata.eventId");
+
     public static boolean isSet(String id) {
         return id != null && !id.isBlank();
     }

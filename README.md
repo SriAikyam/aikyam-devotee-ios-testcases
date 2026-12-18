@@ -58,7 +58,8 @@ and `BaseTest`'s safety net all require a build at or past that commit.
 
 Cases that need a dev-catalogue entity id are skipped (with the reason) until it is supplied:
 `-Dtestdata.postId=`, `-Dtestdata.userId=`, `-Dtestdata.musicTrackId=`,
-`-Dtestdata.musicAlbumId=` (see `data/TestData.java` for how to find one).
+`-Dtestdata.musicAlbumId=`, `-Dtestdata.eventId=` (see `data/TestData.java` for how to find one).
+TC268 also needs `-Dtestdata.liveStreamId=`: a YouTube video id that is live at run time.
 
 Read the verdict from the JUnit XML in `build/test-results/<task>/`. Failure screenshots and
 page sources are saved to `build/test-results/diagnostics/<TestClass>/`.

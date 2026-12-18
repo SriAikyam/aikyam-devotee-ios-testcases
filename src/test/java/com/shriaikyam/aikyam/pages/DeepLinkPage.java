@@ -165,12 +165,12 @@ public class DeepLinkPage extends BasePage {
 
     /** SmoothFeedView's Live mode: its filter row ("LIVE NOW") or, with nothing live, the
      * empty state. Neither exists in All Posts, so this is what a Live-tab route changes.
-     * "LIVE NOW" is clipped off-screen in the horizontal scroll view (visible=false in the
-     * accessibility tree), so we also accept visible "LIVE" badge labels on stream cards. */
+     * "LIVE NOW" can be clipped off-screen in the horizontal scroll view (visible=false), so
+     * this checks that it is in the tree, not that it is displayed. A "LIVE" badge is NOT
+     * accepted: All Posts can show one on a live card, so it doesn't prove the Live tab. */
     public boolean isLiveFeedShown(Duration timeout) {
-        return waitFor(AppiumBy.iOSNsPredicateString(
-                "label == 'LIVE NOW' OR label == 'No live events'" +
-                " OR (label == 'LIVE' AND type == 'XCUIElementTypeStaticText')"), timeout);
+        By liveMode = AppiumBy.iOSNsPredicateString("label == 'LIVE NOW' OR label == 'No live events'");
+        return poll(() -> !driver.findElements(liveMode).isEmpty(), timeout);
     }
 
     /** PostDetailView's error state - 404 reads "no longer available", other failures
@@ -189,21 +189,23 @@ public class DeepLinkPage extends BasePage {
                 || (isDisplayedNow(driver, webView) && isDisplayedNow(driver, backByLabel)), timeout);
     }
 
-    /** Any visible WebView on the Apps tab — proves a mini-app is loaded regardless of its
-     * document title (the title may be localised or changed by the app's JavaScript router). */
-    public boolean isAnyMiniAppShown(Duration timeout) {
-        By webView = AppiumBy.iOSClassChain("**/XCUIElementTypeWebView");
-        return waitFor(webView, timeout) && isTabSelected("tab.apps");
-    }
-
     /** A bundled mini-app's web view, recognised by its page: the web view takes the document
      * title (<title>Panchang</title>) and the page renders its name. */
     public boolean isMiniAppShown(String title, Duration timeout) {
-        String t = predicateLiteral(title);
-        By byTitle = AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeWebView' AND label == " + t);
-        By byText = AppiumBy.iOSClassChain(
-                "**/XCUIElementTypeWebView/**/XCUIElementTypeStaticText[`label CONTAINS " + t + "`]");
-        return poll(() -> isDisplayedNow(driver, byTitle) || isDisplayedNow(driver, byText), timeout);
+        return isMiniAppShown(timeout, title);
+    }
+
+    /** As {@link #isMiniAppShown(String, Duration)}, for any of several names - e.g. Stotragalu,
+     * whose JavaScript retitles the page in Kannada ("ಸ್ತೋತ್ರಗಳು") after mount. */
+    public boolean isMiniAppShown(Duration timeout, String... titles) {
+        java.util.List<By> marks = new java.util.ArrayList<>();
+        for (String title : titles) {
+            String t = predicateLiteral(title);
+            marks.add(AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeWebView' AND label == " + t));
+            marks.add(AppiumBy.iOSClassChain(
+                    "**/XCUIElementTypeWebView/**/XCUIElementTypeStaticText[`label CONTAINS " + t + "`]"));
+        }
+        return poll(() -> marks.stream().anyMatch(m -> isDisplayedNow(driver, m)), timeout);
     }
 
     private boolean poll(java.util.function.BooleanSupplier condition, Duration timeout) {
@@ -219,21 +221,16 @@ public class DeepLinkPage extends BasePage {
      * after firing passes before the app has even processed it. So "nothing happened" is
      * asserted over a window: for all of it {@code tabId} stays selected and nothing is pushed. */
     public boolean staysOnTab(String tabId, Duration window) {
-        long deadline = System.nanoTime() + window.toNanos();
-        do {
-            if (!isTabSelected(tabId) || isBackShownNow()) {
-                return false;
-            }
-            // Sample a few times per second rather than busy-looping two findElements calls flat out
-            // for the whole window; a late push still trips the checks on the next iteration.
-            try {
-                Thread.sleep(250);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
-        } while (System.nanoTime() < deadline);
-        return true;
+        // Wait for the opposite - the tab lost or a screen pushed - polling a few times a second;
+        // the window running out without it is the pass.
+        try {
+            new WebDriverWait(driver, window, Duration.ofMillis(250))
+                    .ignoring(StaleElementReferenceException.class)
+                    .until(d -> !isTabSelected(tabId) || isBackShownNow());
+            return false;
+        } catch (org.openqa.selenium.TimeoutException e) {
+            return true;
+        }
     }
 
     public boolean staysOnHome(Duration window) {
