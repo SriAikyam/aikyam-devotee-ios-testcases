@@ -259,14 +259,10 @@ public class DeepLinkPage extends BasePage {
     private static final String NOTIFICATION_TITLE = "Aikyam";
     private static final Duration BANNER_TIMEOUT = Duration.ofSeconds(10);
 
-    /** The app asks for notification permission contextually (after a follow or a post),
-     * not at login - so a fresh simulator never shows a banner. Grants it up front.
-     * `mobile: setPermission` needs AppleSimulatorUtils (`brew tap wix/brew && brew install
-     * applesimutils`); without it the grant is skipped, which is fine only if permission
-     * was already given on this simulator. The grant may relaunch the app, hence the
-     * activateApp. */
-    /** Grants the dev bundle notification permission. This restarts SpringBoard, which takes
-     * WebDriverAgent down: the caller must restartDriver() and rebuild its page objects after. */
+    /** The app asks for notification permission contextually (after a follow or a post), not at
+     * login - so a fresh simulator never shows a banner. Grants it to the dev bundle up front.
+     * This restarts SpringBoard, which takes WebDriverAgent down: the caller must restartDriver()
+     * and rebuild its page objects after. */
     public void allowNotifications() {
         try {
             driver.executeScript("mobile: setPermission", Map.of(

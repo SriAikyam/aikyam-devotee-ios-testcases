@@ -19,7 +19,8 @@ public final class TestData {
 
     private TestData() {}
 
-    /** ISKCON Bangalore - first entry in the app's static fallback list. */
+    /** ISKCON Bangalore - first entry in the app's static fallback list. Both fallback ids now open
+     * on "Video unavailable"; update them with the app (aikyam-devotee-ios#973). */
     public static final String STREAM_VIDEO_ID_ISKCON = "MQETR4GkedE";
 
     /** Shri Saibaba Sansthan, Shirdi - second entry in the fallback list. */

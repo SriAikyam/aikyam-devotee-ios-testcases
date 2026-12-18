@@ -2,7 +2,6 @@ package com.shriaikyam.aikyam.tests;
 
 import com.shriaikyam.aikyam.base.BaseTest;
 import com.shriaikyam.aikyam.data.TestData;
-import com.shriaikyam.aikyam.pages.AppsPage;
 import com.shriaikyam.aikyam.pages.BasePage;
 import com.shriaikyam.aikyam.pages.DeepLinkPage;
 import com.shriaikyam.aikyam.pages.EventsPage;
@@ -79,7 +78,7 @@ public class DeepLinkJourneyTest extends BaseTest {
         String link = links.readLinkFromShareSheet();
         links.closeShareSheet();
         Assert.assertNotNull("Share sheet must preview a short link", link);
-        Assert.assertTrue("Home must be back after closing the sheet", links.isFeedShown(Duration.ofSeconds(10)));
+        Assert.assertTrue("Feed must be back after closing the sheet", links.isFeedShown(Duration.ofSeconds(10)));
         return new String[] {link, author};
     }
 
@@ -107,7 +106,7 @@ public class DeepLinkJourneyTest extends BaseTest {
 
     @Ignore("iOS share sheet does not expose the link; share flow skipped")
     @Test
-    public void TC240_Verify_Shared_Post_Link_Opens_Post_While_App_Running_And_Back_Returns_Home() {
+    public void TC240_Verify_Shared_Post_Link_Opens_Post_While_App_Running_And_Back_Returns_To_Feed() {
         String[] shared = shareFirstPost();
         links.fire(shared[0]);
         assertPostOpen(shared[1]);
@@ -137,7 +136,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     }
 
     @Test
-    public void TC243_Verify_Unknown_Short_Code_Link_Stays_On_Home_Without_Crash() {
+    public void TC243_Verify_Unknown_Short_Code_Link_Stays_On_Feed_Without_Crash() {
         links.fire("https://api-dev.shriaikyam.com/p/zzzzzzzzzz");
         Assert.assertTrue("Unresolvable short link must leave the Feed tab showing",
                 links.isFeedShown(Duration.ofSeconds(15)));
@@ -146,17 +145,17 @@ public class DeepLinkJourneyTest extends BaseTest {
 
     @Test
     @Ignore("Error-state assertions do not match what the app renders - script defect, fix pending.")
-    public void TC244_Verify_Unknown_Post_Id_Link_Shows_Load_Error_And_Back_Returns_Home() {
+    public void TC244_Verify_Unknown_Post_Id_Link_Shows_Load_Error_And_Back_Returns_To_Feed() {
         links.fire("https://m.shriaikyam.com/posts/doesnotexist123");
         Assert.assertTrue("Shared-post error state must show", links.waitForText(POST_ERROR, LAND));
         Assert.assertTrue(links.isShown(links.byText("Retry")));
         Assert.assertTrue("Back button must be offered", links.isShown(links.byText("Back")));
         driver.findElement(links.byText("Back")).click();
-        Assert.assertTrue("Back must land on Home", links.isFeedShown(Duration.ofSeconds(15)));
+        Assert.assertTrue("Back must land on the Feed tab", links.isFeedShown(Duration.ofSeconds(15)));
     }
 
     @Test
-    public void TC245_Verify_Malformed_Links_Are_Ignored_And_App_Stays_On_Home() {
+    public void TC245_Verify_Malformed_Links_Are_Ignored_And_App_Stays_On_Feed() {
         links.fire("https://m.shriaikyam.com/posts/bad%20id!");
         Assert.assertTrue("Bad id shape must be ignored", links.isFeedShown(Duration.ofSeconds(10)));
         Assert.assertFalse(links.isShown(links.byText(POST_ERROR)));
@@ -256,7 +255,7 @@ public class DeepLinkJourneyTest extends BaseTest {
      * (StreamHighlightStore.setLiveTab). @Before leaves All Posts selected, so the switch to
      * Live is what proves the link was handled. */
     @Test
-    public void TC257_Verify_Bare_Streams_Link_Stays_On_Home_And_Opens_Live_Feed() {
+    public void TC257_Verify_Bare_Streams_Link_Opens_Live_Feed_On_Feed_Tab() {
         links.fire("aikyam://streams");
         Assert.assertTrue("The Live feed must open", links.isLiveFeedShown(LAND));
         Assert.assertTrue("Feed must stay the selected tab", links.isTabSelected("tab.feed"));
@@ -291,12 +290,15 @@ public class DeepLinkJourneyTest extends BaseTest {
     }
 
     @Test
-    public void TC260_Verify_Apps_Deep_Link_Switches_To_Apps_Tab_Not_Push() {
+    public void TC260_Verify_Apps_Deep_Link_Opens_Apps_Layer_On_Home() {
         links.fire("aikyam://apps");
         // Apps is no longer a tab (iOS #948): the link opens the Apps grid as a layer on Home, with
         // its own Back (apps.back) - so unlike the other tab links, a Back button is expected here.
         Assert.assertTrue("aikyam://apps must select Home", links.waitForTabSelected("tab.home", LAND));
-        Assert.assertTrue("aikyam://apps must show the Apps grid", new AppsPage(driver).isAppsScreenVisible());
+        // Waits: the layer animates in, so an immediate isAppsScreenVisible() can miss it.
+        Assert.assertTrue("aikyam://apps must show the Apps grid",
+                links.waitFor(AppiumBy.accessibilityId("apps.card.panchang"), LAND)
+                        && links.isShown(AppiumBy.accessibilityId("apps.card.stotragalu")));
         Assert.assertTrue("The Apps layer must offer its own Back", links.isShown(AppiumBy.accessibilityId("apps.back")));
     }
 
@@ -410,17 +412,17 @@ public class DeepLinkJourneyTest extends BaseTest {
 
     /** aikyamNoIdDestination needs a sub-path AND an id under music; one segment is nil. */
     @Test
-    public void TC273_Verify_Music_Tracks_Without_Id_Is_Not_Routable_App_Stays_On_Home() {
+    public void TC273_Verify_Music_Tracks_Without_Id_Is_Not_Routable_App_Stays_On_Feed() {
         assertIgnored("aikyam://music/tracks");
     }
 
     @Test
-    public void TC274_Verify_Music_Albums_Without_Id_Is_Not_Routable_App_Stays_On_Home() {
+    public void TC274_Verify_Music_Albums_Without_Id_Is_Not_Routable_App_Stays_On_Feed() {
         assertIgnored("aikyam://music/albums");
     }
 
     @Test
-    public void TC275_Verify_Unrecognised_Deep_Link_Host_Is_Ignored_App_Stays_On_Home() {
+    public void TC275_Verify_Unrecognised_Deep_Link_Host_Is_Ignored_App_Stays_On_Feed() {
         assertIgnored("aikyam://" + UNKNOWN);
     }
 
@@ -439,12 +441,12 @@ public class DeepLinkJourneyTest extends BaseTest {
 
     /** Space and ! fail ShareLinkRouter.isValidId. */
     @Test
-    public void TC277_Verify_Malformed_Music_Track_Id_Is_Not_Routable_App_Stays_On_Home() {
+    public void TC277_Verify_Malformed_Music_Track_Id_Is_Not_Routable_App_Stays_On_Feed() {
         assertIgnored("aikyam://music/tracks/bad%20track%21");
     }
 
     @Test
-    public void TC278_Verify_Malformed_Stream_Id_Is_Not_Routable_App_Stays_On_Home() {
+    public void TC278_Verify_Malformed_Stream_Id_Is_Not_Routable_App_Stays_On_Feed() {
         assertIgnored("aikyam://streams/bad%20id%21");
     }
 

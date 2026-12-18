@@ -35,6 +35,8 @@ import static com.shriaikyam.aikyam.pages.DeepLinkPage.payload;
  * The player cases (TC290, TC291, TC294, TC295, TC297, TC298, TC313) use the app's fallback
  * stream ids (ISKCON, Shirdi) and need those streams to be LIVE at run time: an offline stream
  * falls back to the Live feed and these fail. A failure there means check the stream first.
+ * Both ids currently open on "Video unavailable" (aikyam-devotee-ios#973): the player screen
+ * still opens, so these pass, but nothing plays.
  */
 public class NotificationJourneyTest extends BaseTest {
 
@@ -66,9 +68,10 @@ public class NotificationJourneyTest extends BaseTest {
         links = new DeepLinkPage(driver);
         if (!permissionGranted) {
             links.allowNotifications();
-            permissionGranted = true;
             restartDriver();
             links = new DeepLinkPage(driver);
+            // Only once the session is back: if the restart throws, the next test grants again.
+            permissionGranted = true;
         }
         links.openFeed();
         // Start from All Posts so the Live-feed cases can see the filter change.
@@ -126,7 +129,7 @@ public class NotificationJourneyTest extends BaseTest {
     private void assertLivePlayerForStream(String expectedVideoId) {
         assertLivePlayer();
         Assume.assumeTrue("Can't verify videoId=" + expectedVideoId + ": the iOS player exposes no stream id "
-                + "to XCUITest (needs an app-side identifier)", false);
+                + "to XCUITest (aikyam-devotee-ios#972)", false);
     }
 
     // =========================================================================
@@ -245,7 +248,7 @@ public class NotificationJourneyTest extends BaseTest {
 
     /** Android parity: aikyam://community is the All Posts feed, its own tab since iOS #948. */
     @Test
-    public void TC327_Notify_Deeplink_Community_Switches_To_Home_Tab() {
+    public void TC327_Notify_Deeplink_Community_Switches_To_Feed_Tab() {
         startOnEventsTab();
         notifyAndTap("New posts", "deeplink", "aikyam://community");
         assertTab("tab.feed");
@@ -392,7 +395,7 @@ public class NotificationJourneyTest extends BaseTest {
     }
 
     @Test
-    public void TC300_Notify_PostId_Unknown_Shows_Load_Error_And_Back_Returns_Home() {
+    public void TC300_Notify_PostId_Unknown_Shows_Load_Error_And_Back_Returns_To_Feed() {
         notifyAndTap("Shared post", "postId", UNKNOWN);
         Assert.assertTrue("The post screen's error state must show", links.isPostErrorShown(LAND));
         Assert.assertTrue("Back must be offered", links.isBackShownNow());
