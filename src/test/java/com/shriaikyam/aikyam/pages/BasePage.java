@@ -72,13 +72,6 @@ public abstract class BasePage {
                         + predicateLiteral(label) + ")");
     }
 
-    /** idOrLabel for a non-button element (a card title): any element whose label is exactly
-     * {@code text}. Wider than idOrLabel, so only for text unique on its screen. */
-    public static By idOrText(String identifier, String text) {
-        return AppiumBy.iOSNsPredicateString(
-                "name == " + predicateLiteral(identifier) + " OR label == " + predicateLiteral(text));
-    }
-
     /** A tab button: the custom bar's identifier, or (on the native iOS 26+ TabView bar,
      * whose buttons carry only the title) a button with that title inside the system tab
      * bar. Unlike {@link #idOrLabel}, no other button with the same label can match. */

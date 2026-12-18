@@ -287,22 +287,6 @@ public abstract class BaseTest {
         }
     }
 
-    /** Replaces the current session with a fresh one. For a command that takes WebDriverAgent
-     * down with it - `mobile: setPermission` restarts SpringBoard, and every later command then
-     * fails with ECONNREFUSED while isSessionAlive still reports the session alive. */
-    protected void restartDriver() {
-        quitQuietly(driver);
-        if (sharedDriver == driver) {
-            sharedDriver = null;
-        }
-        driver = null;
-        try {
-            setUp();
-        } catch (MalformedURLException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     /** Ends the shared session. An opted-in class calls this from @AfterClass, which is
      * what keeps the session scoped to that class instead of leaking into the next. */
     protected static void releaseSharedDriver() {

@@ -48,8 +48,7 @@ public class FamilyMembersPage extends BasePage {
     }
 
     public boolean isScreenVisible() {
-        return isAnyVisible(memberCountChip, newMemberFormHeader, saveMembersAction,
-                idOrNavBarTitle("family.title", "Family Members"));
+        return isAnyVisible(memberCountChip, newMemberFormHeader, saveMembersAction);
     }
 
     /** Unambiguously "still on Family Members", for the after-navigating-away check. */
