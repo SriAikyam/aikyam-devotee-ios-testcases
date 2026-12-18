@@ -127,7 +127,8 @@ public class DeepLinkPage extends BasePage {
 
     private static final Map<String, String> TAB_LABELS = Map.of(
             "tab.home", "Home", "tab.explore", "Explore", "tab.music", "Music",
-            "tab.events", "Events", "tab.apps", "Apps", "tab.temple", "Temple", "tab.orders", "Orders");
+            "tab.events", "Events", "tab.apps", "Apps", "tab.temple", "Temple", "tab.orders", "Orders",
+            "tab.feed", "Feed");
 
     /** The tab button - custom bar or iOS 26's native one - carries the selected trait, which
      * XCUITest reports as selected=true. A single read, no wait: as cheap for a negative check
@@ -161,9 +162,18 @@ public class DeepLinkPage extends BasePage {
         tapFirstVisible(idOrLabel("feed.filter.allPosts", "All Posts"));
     }
 
-    /** The Home feed: Home is the selected tab and the subscriber strip is showing. */
-    public boolean isHomeFeedShown(Duration timeout) {
-        return waitFor(idOrLabel("feed.filter.allPosts", "All Posts"), timeout) && isTabSelected("tab.home");
+    /** The post feed: since the Home redesign (iOS #948) it is its own Feed tab. */
+    public boolean isFeedShown(Duration timeout) {
+        return waitFor(idOrLabel("feed.filter.allPosts", "All Posts"), timeout) && isTabSelected("tab.feed");
+    }
+
+    /** The redesigned Home (Panchang card, Mantra section): Home selected, its header's Apps button shown. */
+    public boolean isHomeShown(Duration timeout) {
+        return waitFor(AppiumBy.accessibilityId("home.apps"), timeout) && isTabSelected("tab.home");
+    }
+
+    public void openFeed() {
+        tapFirstVisible(idOrLabel("tab.feed", "Feed"));
     }
 
     /** SmoothFeedView's Live mode: its filter row ("LIVE NOW") or, with nothing live, the
@@ -192,8 +202,9 @@ public class DeepLinkPage extends BasePage {
                 || (isDisplayedNow(driver, webView) && isDisplayedNow(driver, backByLabel)), timeout);
     }
 
-    /** A bundled mini-app's web view, recognised by its page: the web view takes the document
-     * title (<title>Panchang</title>) and the page renders its name. */
+    /** A bundled mini-app's web view, recognised by its page: the web view (or, in the current
+     * build, the page's root element inside it) takes the document title (<title>Panchang</title>),
+     * or the page renders its name. */
     public boolean isMiniAppShown(String title, Duration timeout) {
         return isMiniAppShown(timeout, title);
     }
@@ -205,6 +216,7 @@ public class DeepLinkPage extends BasePage {
         for (String title : titles) {
             String t = predicateLiteral(title);
             marks.add(AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeWebView' AND label == " + t));
+            marks.add(AppiumBy.iOSClassChain("**/XCUIElementTypeWebView/**/XCUIElementTypeOther[`label == " + t + "`]"));
             marks.add(AppiumBy.iOSClassChain(
                     "**/XCUIElementTypeWebView/**/XCUIElementTypeStaticText[`label CONTAINS " + t + "`]"));
         }
@@ -236,8 +248,8 @@ public class DeepLinkPage extends BasePage {
         }
     }
 
-    public boolean staysOnHome(Duration window) {
-        return staysOnTab("tab.home", window) && isHomeFeedShown(SHORT_TIMEOUT);
+    public boolean staysOnFeed(Duration window) {
+        return staysOnTab("tab.feed", window) && isFeedShown(SHORT_TIMEOUT);
     }
 
     // -------------------------------------------------------------------------
@@ -253,14 +265,15 @@ public class DeepLinkPage extends BasePage {
      * applesimutils`); without it the grant is skipped, which is fine only if permission
      * was already given on this simulator. The grant may relaunch the app, hence the
      * activateApp. */
+    /** Grants the dev bundle notification permission. This restarts SpringBoard, which takes
+     * WebDriverAgent down: the caller must restartDriver() and rebuild its page objects after. */
     public void allowNotifications() {
         try {
             driver.executeScript("mobile: setPermission", Map.of(
                     "bundleId", DEV_BUNDLE_ID, "access", Map.of("notifications", "yes")));
-        } catch (RuntimeException applesimutilsMissing) {
-            System.out.println("[notifications] could not grant permission: " + applesimutilsMissing.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("[notifications] could not grant permission: " + e.getMessage());
         }
-        driver.activateApp(DEV_BUNDLE_ID);
     }
 
     /** Backgrounds the app, pushes {@code payload} with {@code body} as the alert text, and
@@ -363,14 +376,14 @@ public class DeepLinkPage extends BasePage {
     }
 
     /** Backs out of anything left open and ends on the Home tab. */
-    public void returnHome() {
+    public void returnToFeed() {
         for (int i = 0; i < 6; i++) {
-            if (isHomeFeedShown(Duration.ofSeconds(1))) {
+            if (isFeedShown(Duration.ofSeconds(1))) {
                 return;
             }
-            if (isShown(idOrLabel("tab.home", "Home"))) {
-                new HomePage(driver).tapHomeTab();
-                if (isHomeFeedShown(Duration.ofSeconds(3))) {
+            if (isShown(idOrLabel("tab.feed", "Feed"))) {
+                openFeed();
+                if (isFeedShown(Duration.ofSeconds(3))) {
                     return;
                 }
             } else {

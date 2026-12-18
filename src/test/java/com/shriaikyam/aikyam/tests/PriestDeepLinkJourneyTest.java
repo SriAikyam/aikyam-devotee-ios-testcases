@@ -111,6 +111,8 @@ public class PriestDeepLinkJourneyTest extends BaseTest {
     public void TC314_Notify_LiveId_Opens_Stream_Player_For_Priest_Temple_Account() {
         Assume.assumeTrue(DeviceControl.SIMULATOR_ONLY_PUSH, DeviceControl.isSimulator());
         links.allowNotifications();
+        restartDriver();
+        links = new DeepLinkPage(driver);
         Assert.assertTrue("The banner never appeared - is notification permission granted?",
                 links.notifyAndTap("ISKCON live", payload("liveId", TestData.STREAM_VIDEO_ID_ISKCON)));
         Assert.assertTrue("The player for that stream must open",

@@ -9,10 +9,10 @@ import com.shriaikyam.aikyam.pages.EventsPage;
 import com.shriaikyam.aikyam.pages.ExplorePage;
 import com.shriaikyam.aikyam.pages.FamilyMembersPage;
 import com.shriaikyam.aikyam.pages.FeedPage;
-import com.shriaikyam.aikyam.pages.HomePage;
 import com.shriaikyam.aikyam.pages.MusicPage;
 import com.shriaikyam.aikyam.pages.ProfilePage;
 import com.shriaikyam.aikyam.pages.SettingsPage;
+import io.appium.java_client.AppiumBy;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Assert;
@@ -52,11 +52,11 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Before
     public void startOnHome() {
         links = new DeepLinkPage(driver);
-        new HomePage(driver).tapHomeTab();
+        links.openFeed();
         // Start from All Posts: the Temples/Live filter persists, and the Live-feed cases need
         // to see the filter change.
         links.selectAllPosts();
-        Assert.assertTrue("Precondition: Home feed on All Posts", links.isHomeFeedShown(LAND));
+        Assert.assertTrue("Precondition: Feed tab on All Posts", links.isFeedShown(LAND));
         Assert.assertFalse("Precondition: the Live-feed probe must not match All Posts",
                 links.isLiveFeedShown(Duration.ZERO));
     }
@@ -64,7 +64,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     @After
     public void leaveOnHome() {
         try {
-            links.returnHome();
+            links.returnToFeed();
         } catch (RuntimeException ignored) {
             // cleanup must not mask the test verdict
         }
@@ -79,7 +79,7 @@ public class DeepLinkJourneyTest extends BaseTest {
         String link = links.readLinkFromShareSheet();
         links.closeShareSheet();
         Assert.assertNotNull("Share sheet must preview a short link", link);
-        Assert.assertTrue("Home must be back after closing the sheet", links.isHomeFeedShown(Duration.ofSeconds(10)));
+        Assert.assertTrue("Home must be back after closing the sheet", links.isFeedShown(Duration.ofSeconds(10)));
         return new String[] {link, author};
     }
 
@@ -112,7 +112,7 @@ public class DeepLinkJourneyTest extends BaseTest {
         links.fire(shared[0]);
         assertPostOpen(shared[1]);
         BasePage.navigateBack(driver);
-        Assert.assertTrue("Back must return to the Home feed", links.isHomeFeedShown(Duration.ofSeconds(15)));
+        Assert.assertTrue("Back must return to the Feed tab", links.isFeedShown(Duration.ofSeconds(15)));
     }
 
     @Ignore("iOS share sheet does not expose the link; share flow skipped")
@@ -124,7 +124,7 @@ public class DeepLinkJourneyTest extends BaseTest {
         assertPostOpen(shared[1]);
         Assert.assertFalse("Must not be sent to login", links.isShown(links.byContainsText("Enter your phone")));
         BasePage.navigateBack(driver);
-        Assert.assertTrue("Back must reach the Home feed", links.isHomeFeedShown(Duration.ofSeconds(20)));
+        Assert.assertTrue("Back must reach the Feed tab", links.isFeedShown(Duration.ofSeconds(20)));
     }
 
     @Ignore("iOS share sheet does not expose the link; share flow skipped")
@@ -139,8 +139,8 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     public void TC243_Verify_Unknown_Short_Code_Link_Stays_On_Home_Without_Crash() {
         links.fire("https://api-dev.shriaikyam.com/p/zzzzzzzzzz");
-        Assert.assertTrue("Unresolvable short link must leave the Home feed showing",
-                links.isHomeFeedShown(Duration.ofSeconds(15)));
+        Assert.assertTrue("Unresolvable short link must leave the Feed tab showing",
+                links.isFeedShown(Duration.ofSeconds(15)));
         Assert.assertFalse(links.isShown(links.byDesc(COMPOSER)));
     }
 
@@ -152,16 +152,16 @@ public class DeepLinkJourneyTest extends BaseTest {
         Assert.assertTrue(links.isShown(links.byText("Retry")));
         Assert.assertTrue("Back button must be offered", links.isShown(links.byText("Back")));
         driver.findElement(links.byText("Back")).click();
-        Assert.assertTrue("Back must land on Home", links.isHomeFeedShown(Duration.ofSeconds(15)));
+        Assert.assertTrue("Back must land on Home", links.isFeedShown(Duration.ofSeconds(15)));
     }
 
     @Test
     public void TC245_Verify_Malformed_Links_Are_Ignored_And_App_Stays_On_Home() {
         links.fire("https://m.shriaikyam.com/posts/bad%20id!");
-        Assert.assertTrue("Bad id shape must be ignored", links.isHomeFeedShown(Duration.ofSeconds(10)));
+        Assert.assertTrue("Bad id shape must be ignored", links.isFeedShown(Duration.ofSeconds(10)));
         Assert.assertFalse(links.isShown(links.byText(POST_ERROR)));
         links.fire("https://m.shriaikyam.com/posts/");
-        Assert.assertTrue("Link without an id must be ignored", links.isHomeFeedShown(Duration.ofSeconds(10)));
+        Assert.assertTrue("Link without an id must be ignored", links.isFeedShown(Duration.ofSeconds(10)));
         Assert.assertFalse(links.isShown(links.byText(POST_ERROR)));
     }
 
@@ -177,7 +177,7 @@ public class DeepLinkJourneyTest extends BaseTest {
         String link = links.readLinkFromShareSheet();
         links.closeShareSheet();
         Assert.assertNotNull("Profile share sheet must preview a short link", link);
-        links.returnHome();
+        links.returnToFeed();
         links.fire(link);
         Assert.assertTrue("Link must open the user profile showing " + handle,
                 links.waitForText(handle, LAND) && links.isShown(links.byDesc("Share")));
@@ -186,7 +186,8 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     public void TC247_Verify_Unknown_Temple_Id_Link_Shows_Error_Without_Crash() {
         links.fire("https://m.shriaikyam.com/temples/doesnotexist123");
-        Assert.assertTrue("Temple error state must show", links.waitForText("Error loading temple details", LAND));
+        Assert.assertTrue("Temple error state must show",
+                links.waitFor(AppiumBy.accessibilityId("temple_profile_load_error"), LAND));
         Assert.assertTrue(links.isShown(links.byText("Retry")));
     }
 
@@ -227,7 +228,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     /** A link the router must reject: Home stays with nothing pushed, then the positive control. */
     private void assertIgnored(String url) {
         links.fire(url);
-        Assert.assertTrue("Not routable - Home must stay, nothing pushed: " + url, links.staysOnHome(SETTLE));
+        Assert.assertTrue("Not routable - Feed must stay, nothing pushed: " + url, links.staysOnFeed(SETTLE));
         assertLinksStillRoute();
     }
 
@@ -251,26 +252,26 @@ public class DeepLinkJourneyTest extends BaseTest {
         assertTabSwitch("aikyam://music", "tab.music", new MusicPage(driver).waitForMusicVisible(LAND));
     }
 
-    /** Bare aikyam://streams (no id) resolves to .liveTab: Home tab switched to the Live feed
+    /** Bare aikyam://streams (no id) resolves to .liveTab: the Feed tab switched to the Live feed
      * (StreamHighlightStore.setLiveTab). @Before leaves All Posts selected, so the switch to
      * Live is what proves the link was handled. */
     @Test
     public void TC257_Verify_Bare_Streams_Link_Stays_On_Home_And_Opens_Live_Feed() {
         links.fire("aikyam://streams");
         Assert.assertTrue("The Live feed must open", links.isLiveFeedShown(LAND));
-        Assert.assertTrue("Home must stay the selected tab", links.isTabSelected("tab.home"));
+        Assert.assertTrue("Feed must stay the selected tab", links.isTabSelected("tab.feed"));
         Assert.assertFalse("Nothing may be pushed", links.isBackShownNow());
     }
 
-    /** Android parity: aikyam://community and aikyam://feed are the All Posts feed, which iOS
-     * hosts on Home. Each starts on Events so landing on Home proves the link was handled. */
+    /** Android parity: aikyam://community and aikyam://feed are the All Posts feed, its own tab
+     * since iOS #948. Each starts on Events so landing on Feed proves the link was handled. */
     @Test
-    public void TC329_Verify_Community_And_Feed_Links_Switch_To_Home_Tab() {
+    public void TC329_Verify_Community_And_Feed_Links_Switch_To_Feed_Tab() {
         for (String link : new String[] {"aikyam://community", "aikyam://feed"}) {
             links.fire("aikyam://events");
             Assert.assertTrue("Precondition: Events tab selected", links.waitForTabSelected("tab.events", LAND));
             links.fire(link);
-            Assert.assertTrue("Home must be selected: " + link, links.waitForTabSelected("tab.home", LAND));
+            Assert.assertTrue("Feed must be selected: " + link, links.waitForTabSelected("tab.feed", LAND));
             Assert.assertFalse("A tab switch pushes nothing: " + link, links.isBackShownNow());
         }
     }
@@ -280,7 +281,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     public void TC330_Verify_Mini_App_Webview_Link_Opens_That_Mini_App() {
         links.fire("aikyam://mini_app_webview/panchang");
         Assert.assertTrue("The Panchang mini-app must open", links.isMiniAppShown("Panchang", LAND));
-        Assert.assertTrue("Mini-apps open inside the Apps tab", links.isTabSelected("tab.apps"));
+        Assert.assertTrue("Mini-apps open as a layer on Home", links.isTabSelected("tab.home"));
     }
 
     @Test
@@ -292,7 +293,11 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     public void TC260_Verify_Apps_Deep_Link_Switches_To_Apps_Tab_Not_Push() {
         links.fire("aikyam://apps");
-        assertTabSwitch("aikyam://apps", "tab.apps", new AppsPage(driver).isAppsScreenVisible());
+        // Apps is no longer a tab (iOS #948): the link opens the Apps grid as a layer on Home, with
+        // its own Back (apps.back) - so unlike the other tab links, a Back button is expected here.
+        Assert.assertTrue("aikyam://apps must select Home", links.waitForTabSelected("tab.home", LAND));
+        Assert.assertTrue("aikyam://apps must show the Apps grid", new AppsPage(driver).isAppsScreenVisible());
+        Assert.assertTrue("The Apps layer must offer its own Back", links.isShown(AppiumBy.accessibilityId("apps.back")));
     }
 
     // -------------------------------------------------------------------------
@@ -327,7 +332,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     public void TC264_Verify_Panchang_Deep_Link_Opens_Panchang_Mini_App_Web_View() {
         links.fire("aikyam://panchang");
         Assert.assertTrue("The Panchang mini-app must open", links.isMiniAppShown("Panchang", LAND));
-        Assert.assertTrue("Mini-apps open inside the Apps tab", links.isTabSelected("tab.apps"));
+        Assert.assertTrue("Mini-apps open as a layer on Home", links.isTabSelected("tab.home"));
     }
 
     // Stotragalu's bundled HTML includes a large Tailwind CSS bundle; allow extra render time.
@@ -337,7 +342,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     public void TC265_Verify_Stotragalu_Deep_Link_Opens_Stotragalu_Mini_App_Web_View() {
         links.fire("aikyam://stotragalu");
         Assert.assertTrue("The Stotragalu mini-app must open", links.isMiniAppShown(MINI_APP_LONG, STOTRAGALU));
-        Assert.assertTrue("Mini-apps open inside the Apps tab", links.isTabSelected("tab.apps"));
+        Assert.assertTrue("Mini-apps open as a layer on Home", links.isTabSelected("tab.home"));
     }
 
     // -------------------------------------------------------------------------
@@ -372,7 +377,7 @@ public class DeepLinkJourneyTest extends BaseTest {
 
     // -------------------------------------------------------------------------
     // TC269, TC271-TC278: bad or missing data. A rejected link is asserted with
-    // staysOnHome(SETTLE) - Home stays selected with nothing pushed for the whole window -
+    // staysOnFeed(SETTLE) - Home stays selected with nothing pushed for the whole window -
     // because checking Home right after firing passes before the link is even processed.
     // -------------------------------------------------------------------------
 
@@ -383,7 +388,7 @@ public class DeepLinkJourneyTest extends BaseTest {
         links.fire("aikyam://streams/" + UNKNOWN);
         Assert.assertTrue("Unknown stream must fall back to the Live feed",
                 links.isLiveFeedShown(LAND));
-        Assert.assertTrue("Home must stay the selected tab", links.isTabSelected("tab.home"));
+        Assert.assertTrue("Feed must stay the selected tab", links.isTabSelected("tab.feed"));
         Assert.assertFalse("No player may open", links.isBackShownNow());
     }
 
@@ -427,7 +432,7 @@ public class DeepLinkJourneyTest extends BaseTest {
         for (String host : new String[] {"panchang", "settings", "explore", "apps"}) {
             String url = "aikyam://" + host + "/" + UNKNOWN;
             links.fire(url);
-            Assert.assertTrue("Not routable - Home must stay, nothing pushed: " + url, links.staysOnHome(SETTLE));
+            Assert.assertTrue("Not routable - Feed must stay, nothing pushed: " + url, links.staysOnFeed(SETTLE));
         }
         assertLinksStillRoute();
     }
