@@ -145,15 +145,24 @@ public class HomeScreenPage extends BasePage {
 
     /** Only Home's own scroll view: the other tabs stay mounted and share labels such as "Posts". */
     public Nodes home() {
+        return scrollViewWith(n -> n.id().equals("home.apps"));
+    }
+
+    /** What "+11 More" opens on Mantras and Temples near you. Empty while it is closed. */
+    public Nodes deitySheet() {
+        return scrollViewWith(n -> n.isText() && n.label().equals("Deities"));
+    }
+
+    private Nodes scrollViewWith(Predicate<Node> marker) {
         NodeList scrollViews = root().getElementsByTagName("XCUIElementTypeScrollView");
-        Nodes home = new Nodes();
+        Nodes found = new Nodes();
         for (int i = 0; i < scrollViews.getLength(); i++) {
             Nodes candidate = flatten((Element) scrollViews.item(i));
-            if (candidate.id("home.apps") != null) {
-                home = candidate;
+            if (candidate.first(marker) != null) {
+                found = candidate;
             }
         }
-        return home;
+        return found;
     }
 
     private Element root() {
@@ -234,7 +243,7 @@ public class HomeScreenPage extends BasePage {
         pause(fling ? 1200 : 350);
     }
 
-    /** Scrolls Home until the element is clear of the bars and has stopped moving. Null if Home does not have it. */
+    /** Scrolls Home, and the row the element is in, until it is clear of the bars and still. Null if Home does not have it. */
     public Node show(Function<Nodes, Node> find) {
         int bottom = height - BOTTOM_BARS;
         for (int i = 0; i < 14; i++) {
@@ -245,9 +254,15 @@ public class HomeScreenPage extends BasePage {
             boolean tall = node.h() > bottom - TOP;
             if ((node.y() >= TOP && node.y() + node.h() <= bottom) || (tall && node.y() >= TOP - 5 && node.y() <= TOP + 60)) {
                 Node again = find.apply(home());
-                if (again != null && Math.abs(again.y() - node.y()) < 1.5) {
+                if (again == null || Math.abs(again.y() - node.y()) >= 1.5) {
+                    continue;
+                }
+                if (again.centerX() > 0 && again.centerX() < width) {
                     return again;
                 }
+                // Off the side of a row of chips, which scrolls on its own.
+                double toX = again.centerX() < 0 ? width * 0.8 : width * 0.2;
+                drag(width - toX, again.centerY(), toX, again.centerY(), false);
                 continue;
             }
             double off = (TOP + bottom) / 2.0 - node.centerY();
@@ -345,7 +360,11 @@ public class HomeScreenPage extends BasePage {
     // ---- cards ----
 
     public Nodes mantraCard(Nodes home) {
-        return home.between(home.text("Mantra"), home.buttonLike("DAILY GUIDANCE.*"));
+        return home.between(home.text("Mantras"), home.text("Sankalpa"));
+    }
+
+    public Nodes sankalpaCard(Nodes home) {
+        return home.between(home.text("Sankalpa"), home.text("Popular videos"));
     }
 
     public Nodes templesCard(Nodes home) {
@@ -353,11 +372,11 @@ public class HomeScreenPage extends BasePage {
     }
 
     public Nodes liveCard(Nodes home) {
-        return home.between(home.text("Live Darshan"), home.text("Songs"));
+        return home.between(home.text("Live Darshan"), home.text("Devotional Songs"));
     }
 
     public Nodes songsCard(Nodes home) {
-        return home.between(home.text("Songs"), home.text("Request a feature"));
+        return home.between(home.text("Devotional Songs"), home.text("Request a feature"));
     }
 
     public List<String> mantras(Nodes home) {

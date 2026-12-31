@@ -71,8 +71,10 @@ page sources are saved to `build/test-results/diagnostics/<TestClass>/`.
 ```
 
 `HomeScreenTest` covers every card on Home. TC4001 to TC4132 are cases TC-001 to TC-132 of the iOS Home QA report; the
-missing numbers are cases that failed, were blocked or were skipped there. They need the app in English. The checks on
-Panchang times and picked areas need the phone's location to be in Bengaluru, and are skipped elsewhere.
+missing numbers are cases that failed, were blocked or were skipped there. TC4041 to TC4049 are not in the report: they
+cover the Sankalpa card from aikyam-devotee-ios#1059, and need an account with a sankalpa. All of them need the app in
+English. The checks on Panchang times and picked areas need the phone's location to be in Bengaluru, and are skipped
+elsewhere.
 
 ## Conventions
 

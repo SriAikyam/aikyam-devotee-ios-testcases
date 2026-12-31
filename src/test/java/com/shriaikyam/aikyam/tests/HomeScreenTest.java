@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -43,9 +44,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Every card on Home, from the header to Coming soon. TC4001 to TC4132 are the cases TC-001 to TC-132 of the
- * iOS Home QA report. Read-only for the account: nothing is sent, liked, followed, subscribed to or signed out,
- * and a location a test picks is put back. English app language.
+ * Every card on Home, from the header to Coming soon. TC4001 to TC4132 are the cases TC-001 to TC-132 of the iOS
+ * Home QA report, plus TC4041 to TC4049 for the Sankalpa card that replaced the promo. Read-only for the account:
+ * nothing is sent, liked, followed, subscribed to or signed out, and a location a test picks is put back. English
+ * app language.
  */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)    // TC4132 looks for crash reports, so it runs last
 public class HomeScreenTest extends BaseTest {
@@ -54,8 +56,9 @@ public class HomeScreenTest extends BaseTest {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
     private static final Pattern TIMING = Pattern.compile(
             "(\\d{1,2}:\\d\\d [AP]M) to (\\d{1,2}:\\d\\d [AP]M), (.+?), (good time|time to avoid)(, now)?");
-    private static final Pattern TEMPLE = Pattern.compile("(.+), ([\\d.]+) (k?m)");
+    private static final Pattern TEMPLE = Pattern.compile("(.+?), ([\\d.]+) (k?m)(, .*)?");
     private static final Pattern WATCHING = Pattern.compile("([\\d.]+)([KkMm]?) watching|^([\\d.]+)([KkMm]?), ");
+    private static final Pattern WEEK_DAY = Pattern.compile("((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day), (.+)");
     private static final int MINUTES_OFF = 5;
 
     private static Set<String> crashesBefore = Set.of();
@@ -67,6 +70,13 @@ public class HomeScreenTest extends BaseTest {
     }
 
     private record Temple(String name, double metres) {
+    }
+
+    /** daysToGo is 0 once every badge is earned. */
+    private record Streak(String badge, int badgeDays, int count, int daysToGo) {
+    }
+
+    private record WeekDay(String name, int date, String status) {
     }
 
     @Override
@@ -127,8 +137,8 @@ public class HomeScreenTest extends BaseTest {
     public void TC4002_Verify_Every_Card_Is_On_Home_In_Order() {
         Nodes page = home.top();
         double last = 0;
-        for (String title : List.of("Full Panchang ›", "Mantra", "Sankalpa", "Popular videos", "Temples near you", "Temple Posts",
-                "Live Darshan", "Songs", "Request a feature", "Coming soon to Aikyam", "You're all caught up for today")) {
+        for (String title : List.of("Full Panchang ›", "Mantras", "Sankalpa", "Popular videos", "Temples near you", "Temple Posts",
+                "Live Darshan", "Devotional Songs", "Request a feature", "Coming soon to Aikyam", "You're all caught up for today")) {
             Node card = page.first(n -> n.label().equals(title));
             assertNotNull(title + " should be on Home", card);
             assertTrue(title + " is out of order", card.y() >= last);
@@ -264,19 +274,18 @@ public class HomeScreenTest extends BaseTest {
 
     // ---- location ----
 
+    /** Temples near you keeps its own city. */
     @Test
-    public void TC4020_Verify_Picked_Area_Changes_Panchang_And_Temples() {
+    public void TC4020_Verify_Picked_Area_Changes_Panchang_And_Leaves_Temples() {
         home.useCurrentLocation();
         assumeInBengaluru();
         List<Temple> before = temples(home.home());
+        assertFalse("Temples near you should show temples", before.isEmpty());
         try {
             home.pickLocation("Jayanagar");
             assertTrue("Panchang should show Jayanagar, was " + home.city(), home.city().contains("Jayanagar"));
-            assertTrue("Temples near you should change to Jayanagar", home.becomesTrue(10, () -> {
-                Nodes page = home.home();
-                return home.templesCard(page).textLike("Jayanagar.*") != null && !temples(page).isEmpty() && !temples(page).equals(before);
-            }));
             assertTimingsMatchTheSun(timings(home.showAllTimings()), today());
+            assertEquals("Temples near you should stay as it was", before, temples(home.home()));
         } finally {
             home.useCurrentLocation();
         }
@@ -332,7 +341,7 @@ public class HomeScreenTest extends BaseTest {
     @Test
     public void TC4031_Verify_Mantra_Deity_Filters() {
         home.top();
-        home.show(page -> home.mantraCard(page).buttonLike("See more .*mantras ›"));
+        home.show(page -> home.mantraCard(page).buttonLike("See more .*mantras"));
         List<String> popular = home.mantras(home.home());
         List<String> deities = home.mantraDeities(home.home());
         assertFalse("The card should offer deities", deities.isEmpty());
@@ -341,7 +350,7 @@ public class HomeScreenTest extends BaseTest {
             tapMantraDeity(deity);
             Nodes page = home.home();
             assertEquals("Selected deity", List.of(deity), home.selectedChips(home.mantraCard(page)));
-            assertNotNull("See more should name " + deity, home.mantraCard(page).button("See more " + deity + " mantras ›"));
+            assertNotNull("See more should name " + deity, home.mantraCard(page).button("See more " + deity + " mantras"));
             assertFalse(deity + " should show mantras", home.mantras(page).isEmpty());
             lists.add(home.mantras(page));
         }
@@ -353,11 +362,10 @@ public class HomeScreenTest extends BaseTest {
     @Test
     public void TC4032_Verify_More_Deities_Lists_As_Many_As_It_Says_And_Filters() {
         home.top();
-        Set<String> onHome = new HashSet<>(home.home().labels());
         int promised = Integer.parseInt(openMoreMantraDeities().value().replace("+", ""));
         Set<String> deities = new TreeSet<>();
         for (int i = 0; i < 5; i++) {
-            deities.addAll(sheetRows(onHome));
+            deities.addAll(home.deitySheet().where(Node::isButton).labels());
             home.drag(300, 740, 300, 420, false);
         }
         home.closeOverlay();
@@ -365,9 +373,10 @@ public class HomeScreenTest extends BaseTest {
 
         home.top();
         openMoreMantraDeities();
-        String deity = sheetRows(onHome).get(0);
-        home.tap(home.screen().button(deity));
-        boolean filtered = home.becomesTrue(6, () -> home.mantraCard(home.home()).button("See more " + deity + " mantras ›") != null);
+        Node picked = home.deitySheet().first(Node::isButton);
+        String deity = picked.label();
+        home.tap(picked);
+        boolean filtered = home.becomesTrue(6, () -> home.mantraCard(home.home()).button("See more " + deity + " mantras") != null);
         home.top();
         tapMantraDeity("Popular");
         assertTrue(deity + " mantras should show", filtered);
@@ -408,7 +417,7 @@ public class HomeScreenTest extends BaseTest {
     public void TC4035_Verify_See_More_Opens_The_Deitys_Mantras() {
         home.top();
         tapMantraDeity("Shiva");
-        home.open("See more Shiva mantras", page -> home.mantraCard(page).button("See more Shiva mantras ›"));
+        home.open("See more Shiva mantras", page -> home.mantraCard(page).button("See more Shiva mantras"));
         boolean opened = home.becomesTrue(8, () -> home.onDisplay().first(n -> n.y() < 110
                 && (n.isText() ? n.label() : n.type().equals("NavigationBar") ? n.id() : "").contains("Shiva")) != null);
         home.top();
@@ -423,16 +432,121 @@ public class HomeScreenTest extends BaseTest {
         assertTrue("Music should open", home.opensTab("Music"));
     }
 
-    // ---- Sankalpa ----
+    // ---- Sankalpa: never starts a recitation, because finishing one is recorded ----
 
     @Test
-    public void TC4040_Verify_Sankalpa_Opens_And_Back_Returns_To_The_Same_Place() {
+    public void TC4040_Verify_My_Sankalpa_Opens_And_Back_Returns_To_The_Same_Place() {
         home.top();
-        Node card = home.open("Sankalpa", this::sankalpa);
-        assertTrue("Sankalpa should open", home.becomesTrue(10, this::isSankalpaOpen));
-        backFromSankalpa();
-        assertTrue("Back should close Sankalpa", home.becomesTrue(6, () -> !isSankalpaOpen()));
-        assertSamePlace(card, this::sankalpa);
+        Node pill = home.open("My Sankalpa", this::mySankalpa);
+        assertTrue("My Sankalpas should open", home.becomesTrue(10, this::isMySankalpasOpen));
+        back();
+        assertTrue("Back should close it", home.becomesTrue(6, () -> !isMySankalpasOpen()));
+        assertSamePlace(pill, this::mySankalpa);
+    }
+
+    @Test
+    public void TC4041_Verify_Sankalpa_Card_Shows_Todays_Sankalpa() {
+        Nodes card = sankalpaWithStreak();
+        assertNull("The card should not ask to retry", card.button("Retry"));
+        assertNotNull("The subtitle should show", card.text("Start your daily puja with a sankalpa"));
+        assertFalse("Today's sankalpa should have a name", todaysSankalpa(card).isBlank());
+        assertTrue("It should show either Recite or Offered today", (card.button("Recite") != null) != (card.text("Offered today") != null));
+    }
+
+    @Test
+    public void TC4042_Verify_Streak_Counts_Down_To_The_Next_Badge() {
+        Streak streak = streak(sankalpaWithStreak());
+        Assume.assumeTrue("Every badge is earned, so there is none to count down to", streak.daysToGo() > 0);
+        assertEquals(streak.badge() + " needs " + streak.badgeDays() + " days", Math.max(1, streak.badgeDays() - streak.count()), streak.daysToGo());
+    }
+
+    @Test
+    public void TC4043_Verify_This_Week_Runs_Monday_To_Sunday_With_Today_Marked() {
+        List<WeekDay> week = week(sankalpaWithStreak());
+        LocalDate monday = today().with(DayOfWeek.MONDAY);
+        assertEquals("Days shown", 7, week.size());
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = monday.plusDays(i);
+            WeekDay day = week.get(i);
+            assertEquals("Day " + (i + 1), date.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH), day.name());
+            assertEquals(day.name() + "'s date", date.getDayOfMonth(), day.date());
+            String allowed = date.isBefore(today()) ? "completed|missed" : date.isAfter(today()) ? "upcoming" : "today, .+";
+            assertTrue(day.name() + " should be " + allowed + ", was " + day.status(), day.status().matches(allowed));
+        }
+    }
+
+    @Test
+    public void TC4044_Verify_Streak_Opens_The_Tracker_And_Back_Returns_To_The_Same_Place() {
+        sankalpaWithStreak();
+        Node streak = home.open("The streak", this::streakButton);
+        assertTrue("The Tracker should open", home.becomesTrue(10, this::isTrackerOpen));
+        back();
+        assertTrue("Back should close the Tracker", home.becomesTrue(6, () -> !isTrackerOpen()));
+        assertSamePlace(streak, this::streakButton);
+    }
+
+    @Test
+    public void TC4045_Verify_The_Tracker_Agrees_With_The_Card() {
+        Nodes card = sankalpaWithStreak();
+        int count = streak(card).count();
+        List<WeekDay> week = week(card);
+        LocalDate today = today();
+        home.open("The streak", this::streakButton);
+        assertTrue("The Tracker should load", home.becomesTrue(12, () -> home.screen().textLike("\\d+, Continuous days") != null));
+        home.pause(1500);
+        Nodes tracker = home.screen();
+        back();
+        assertNotNull("The Tracker should say " + count + " continuous days", tracker.text(count + ", Continuous days"));
+        for (WeekDay day : week) {
+            LocalDate date = today.with(DayOfWeek.MONDAY).plusDays(week.indexOf(day));
+            if (date.getMonth() == today.getMonth() && !date.isAfter(today)) {    // the Tracker opens on this month
+                String label = date.format(DateTimeFormatter.ofPattern("MMMM d", Locale.ENGLISH)) + ", ";
+                Node said = tracker.first(n -> n.label().startsWith(label));
+                assertNotNull("The Tracker should list " + label, said);
+                assertEquals(said.label() + " should match " + day, day.status().endsWith("completed"), !said.label().contains("not said"));
+            }
+        }
+    }
+
+    @Test
+    public void TC4046_Verify_See_All_Lists_Todays_Sankalpa() {
+        Nodes card = sankalpaWithStreak();
+        Assume.assumeNotNull(card.button("See all sankalpas"));    // shows only with more than one
+        String name = todaysSankalpa(card);
+        boolean offered = card.text("Offered today") != null;
+        home.open("See all sankalpas", page -> page.button("See all sankalpas"));
+        assertTrue("My Sankalpas should open", home.becomesTrue(10, this::isMySankalpasOpen));
+        Node row = home.await(6, () -> home.onDisplay().first(n -> n.isButton() && n.label().startsWith(name + ", ")));
+        back();
+        assertNotNull(name + " should be listed", row);
+        assertEquals(name + " should be done only if it was offered", offered, row.label().endsWith("Done"));
+    }
+
+    @Test
+    public void TC4047_Verify_Recite_Opens_The_Sankalpa_And_Back_Records_Nothing() {
+        Nodes before = sankalpaWithStreak();
+        Assume.assumeTrue("Today's sankalpa is already offered, so there is no Recite", before.button("Recite") != null);
+        home.open("Recite", page -> home.sankalpaCard(page).button("Recite"));
+        assertTrue("The sankalpa should open, ready to start", home.becomesTrue(12, () -> home.onDisplay().button("Start Sankalpa") != null));
+        back();
+        assertTrue("Back should close it", home.becomesTrue(6, () -> home.screen().button("Start Sankalpa") == null));
+        assertEquals("The card should not change", before.labels(), home.sankalpaCard(home.home()).labels());
+    }
+
+    @Test
+    public void TC4048_Verify_Sankalpa_Card_Is_The_Same_After_A_Restart() {
+        List<String> before = sankalpaWithStreak().labels();
+        home.relaunch();
+        assertEquals("The card after a restart", before, sankalpaWithStreak().labels());
+    }
+
+    @Test
+    public void TC4049_Verify_Sankalpa_Buttons_Are_Big_Enough_To_Tap() {
+        for (Node button : sankalpaWithStreak().where(Node::isButton)) {
+            assertFalse("Every button needs a name for VoiceOver", button.label().isBlank());
+            assertTrue(button.label() + " should be at least 44 x 44 points, was " + button.w() + " x " + button.h(),
+                    Math.min(button.w(), button.h()) >= 43.5);    // frames come rounded to a third of a point
+        }
     }
 
     // ---- Popular videos ----
@@ -482,7 +596,7 @@ public class HomeScreenTest extends BaseTest {
     // ---- Temples near you ----
 
     @Test
-    public void TC4060_Verify_Three_Nearest_Temples_In_Panchangs_City() {
+    public void TC4060_Verify_Three_Nearest_Temples_In_The_Phones_City() {
         Nodes page = home.top();
         List<Temple> temples = temples(page);
         assertEquals("Temples: " + temples, 3, temples.size());
@@ -516,9 +630,8 @@ public class HomeScreenTest extends BaseTest {
     public void TC4062_Verify_More_Temple_Deities_Filters() {
         home.top();
         home.open("More deities", templeDeity("More"));
-        assertTrue("The Deities sheet should open", home.becomesTrue(6, () -> home.screen().first(n -> n.label().equals("Deities")) != null));
-        home.pause(1000);
-        Nodes sheet = home.onDisplay();    // the Mantra card, scrolled away, has deities of the same names
+        assertDeitySheetOpens();
+        Nodes sheet = home.deitySheet();
         for (String deity : List.of("Hanuman", "Krishna", "Rama", "Murugan", "Ayyappa", "Narasimha", "Shani", "Other")) {
             assertNotNull(deity + " should be on the sheet", sheet.button(deity));
         }
@@ -668,7 +781,8 @@ public class HomeScreenTest extends BaseTest {
 
     @Test
     public void TC4100_Verify_Empty_Request_Is_Not_Sent() {
-        home.top();
+        String box = home.featureBox(home.top()).value();
+        assertTrue("The box should be empty before Send is tapped", box.isBlank() || box.startsWith("Type or tap the mic"));
         home.tapSend();
         assertRequestRefused();
     }
@@ -743,7 +857,7 @@ public class HomeScreenTest extends BaseTest {
     @Test
     public void TC4121_Verify_Home_Keeps_Its_Place_In_The_Background() {
         home.top();
-        Function<Nodes, Node> songs = page -> page.text("Songs");
+        Function<Nodes, Node> songs = page -> page.text("Devotional Songs");
         Node before = home.show(songs);
         Object process = home.activeApp().get("pid");
         driver.runAppInBackground(Duration.ofSeconds(10));
@@ -755,18 +869,19 @@ public class HomeScreenTest extends BaseTest {
     @Test
     public void TC4123_Verify_Double_Tap_Opens_One_Page() {
         home.top();
-        Node card = home.show(this::sankalpa);
-        driver.executeScript("mobile: doubleTap", Map.of("x", card.centerX(), "y", card.centerY()));
-        assertTrue("Sankalpa should open", home.becomesTrue(8, this::isSankalpaOpen));
+        Node pill = home.show(this::mySankalpa);
+        driver.executeScript("mobile: doubleTap", Map.of("x", pill.centerX(), "y", pill.centerY()));
+        assertTrue("My Sankalpas should open", home.becomesTrue(8, this::isMySankalpasOpen));
         home.pause(1500);
-        backFromSankalpa();
+        back();
         home.pause(1500);
-        assertFalse("One Back should be enough", isSankalpaOpen());
+        assertFalse("One Back should be enough", isMySankalpasOpen());
     }
 
     @Test
     public void TC4124_Verify_Every_Card_Shows_In_Dark_Mode() {
-        List<String> cards = List.of("Mantra", "Popular videos", "Temples near you", "Live Darshan", "Songs", "Request a feature");
+        List<String> cards = List.of("Mantras", "Sankalpa", "Popular videos", "Temples near you", "Live Darshan", "Devotional Songs",
+                "Request a feature");
         Nodes light = home.top();
         Object before = ((Map<?, ?>) driver.executeScript("mobile: getAppearance")).get("style");
         try {
@@ -824,16 +939,13 @@ public class HomeScreenTest extends BaseTest {
 
     private Node openMoreMantraDeities() {
         Node more = home.open("More deities", page -> home.mantraCard(page).button("More"));
-        assertTrue("The deity list should open", home.becomesTrue(6, () ->
-                home.onDisplay().first(n -> n.label().equals("Sheet Grabber") || n.label().equals("Cancel")) != null));
-        home.pause(1000);
+        assertDeitySheetOpens();
         return more;
     }
 
-    /** The deity rows span the sheet, and are not on Home behind it. */
-    private List<String> sheetRows(Set<String> onHome) {
-        return home.onDisplay().where(n -> n.isButton() && n.w() > 250 && !n.label().isEmpty()
-                && !onHome.contains(n.label()) && !n.label().equals("Sheet Grabber")).labels();
+    private void assertDeitySheetOpens() {
+        assertTrue("The Deities sheet should open", home.becomesTrue(6, () -> !home.deitySheet().isEmpty()));
+        home.pause(1000);
     }
 
     private void tapMantraDeity(String deity) {
@@ -845,16 +957,67 @@ public class HomeScreenTest extends BaseTest {
         return page -> home.templesCard(page).button(deity);
     }
 
-    private Node sankalpa(Nodes page) {
-        return page.buttonLike("DAILY GUIDANCE.*");
+    /** The card once it has loaded. Skips on an account with no sankalpa, which sees the intro instead. */
+    private Nodes sankalpaWithStreak() {
+        home.top();
+        assertTrue("Sankalpa should load", home.becomesTrue(12, () -> {
+            Nodes card = home.sankalpaCard(home.home());
+            return card.button("Start my Sankalpa") != null || card.button("Retry") != null || streakButton(home.home()) != null;
+        }));
+        Nodes card = home.sankalpaCard(home.home());
+        Assume.assumeTrue("This account has no sankalpa yet, so the card shows its intro", card.button("Start my Sankalpa") == null);
+        assertNotNull("The card should show the streak", streakButton(home.home()));
+        return card;
     }
 
-    private boolean isSankalpaOpen() {
+    private Node streakButton(Nodes page) {
+        return home.sankalpaCard(page).buttonLike(".*day streak.*");
+    }
+
+    private Node mySankalpa(Nodes page) {
+        return home.sankalpaCard(page).button("My Sankalpa");
+    }
+
+    /** "Trivara badge, 3 days, next, 1, day streak, 2 more days to earn Trivara, Monday, missed, ..." */
+    private Streak streak(Nodes card) {
+        Matcher m = Pattern.compile("(.+?) badge, (\\d+) days, .+?, (\\d+), day streak, (?:(\\d+) more days? to earn .+?|All five .+?), Monday.*")
+                .matcher(card.buttonLike(".*day streak.*").label());
+        assertTrue("The streak should read as badge, count and days to go", m.matches());
+        return new Streak(m.group(1), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), m.group(4) == null ? 0 : Integer.parseInt(m.group(4)));
+    }
+
+    private List<WeekDay> week(Nodes card) {
+        List<WeekDay> week = new ArrayList<>();
+        for (Node node : card) {
+            Matcher m = WEEK_DAY.matcher(node.label());
+            if (m.matches()) {
+                Node date = card.first(n -> n.label().matches("\\d{1,2}") && n.y() > node.y() && n.y() < node.y() + node.h()
+                        && Math.abs(n.centerX() - node.centerX()) < 5);
+                assertNotNull(m.group(1) + " should have a date", date);
+                week.add(new WeekDay(m.group(1), Integer.parseInt(date.label()), m.group(2)));
+            }
+        }
+        return week;
+    }
+
+    /** The row reads as "name, schedule". The streak above it can hold the only other text with a comma. */
+    private String todaysSankalpa(Nodes card) {
+        Node week = card.first(n -> WEEK_DAY.matcher(n.label()).matches());
+        Node row = card.first(n -> n.isText() && n.y() > week.y() + week.h() && n.label().contains(", "));
+        assertNotNull("Today's sankalpa should be on the card", row);
+        return row.label().split(", ")[0];
+    }
+
+    private boolean isMySankalpasOpen() {
         return home.screen().first(n -> n.label().equals("My Sankalpas")) != null;
     }
 
-    private void backFromSankalpa() {
-        home.tap(home.screen().first(n -> n.id().equals("chevron.backward") && n.label().equals("Back")));
+    private boolean isTrackerOpen() {
+        return home.onDisplay().text("Sankalpa Tracker") != null;
+    }
+
+    private void back() {
+        home.tap(home.onDisplay().first(n -> n.id().equals("chevron.backward") && n.label().equals("Back")));
     }
 
     /** The video row keeps its sideways position, so its first tile can be off screen. */
@@ -883,7 +1046,7 @@ public class HomeScreenTest extends BaseTest {
         for (Node node : home.templesCard(page).where(Node::isButton)) {
             Matcher m = TEMPLE.matcher(node.label());
             if (m.matches()) {
-                temples.add(new Temple(m.group(1).split(", ")[0], Double.parseDouble(m.group(2)) * (m.group(3).equals("km") ? 1000 : 1)));
+                temples.add(new Temple(m.group(1), Double.parseDouble(m.group(2)) * (m.group(3).equals("km") ? 1000 : 1)));
             }
         }
         return temples;
