@@ -99,7 +99,7 @@ public class NotificationJourneyTest extends BaseTest {
     /** For cases whose destination is Home: start somewhere else, or they pass without routing. */
     private void startOnEventsTab() {
         links.fire("aikyam://events");
-        Assert.assertTrue("Precondition: Events tab selected", links.waitForTabSelected("tab.events", LAND));
+        Assert.assertTrue("Precondition: Explore on its Events section", links.waitForEventsSection(LAND));
     }
 
     /** Positive control for the "nothing happened" cases: a routable notification right after
@@ -140,7 +140,7 @@ public class NotificationJourneyTest extends BaseTest {
     public void TC280_Notify_Screen_Explore_Switches_To_Explore_Tab() {
         notifyAndTap("Open Explore", "screen", "explore");
         assertTab("tab.explore");
-        Assert.assertTrue("Explore content must show", new ExplorePage(driver).isExploreVisible());
+        Assert.assertTrue("Explore content must show", new ExplorePage(driver).isExploreTabStripVisible());
     }
 
     @Test
@@ -174,7 +174,6 @@ public class NotificationJourneyTest extends BaseTest {
     public void TC309_Notify_Screen_Store_Legacy_Alias_Switches_To_Explore_Tab() {
         notifyAndTap("Find temples near you", "screen", "store");
         assertTab("tab.explore");
-        Assert.assertFalse("Not Events (the pre-fix mapping)", links.isTabSelected("tab.events"));
     }
 
     /** Android parity (D18): search lives on Explore; before the fix iOS pushed a
@@ -183,7 +182,7 @@ public class NotificationJourneyTest extends BaseTest {
     public void TC325_Notify_Screen_Search_Switches_To_Explore_Tab() {
         notifyAndTap("Search temples", "screen", "search");
         assertTab("tab.explore");
-        Assert.assertTrue("Explore content must show", new ExplorePage(driver).isExploreVisible());
+        Assert.assertTrue("Explore content must show", new ExplorePage(driver).isExploreTabStripVisible());
     }
 
     // =========================================================================
@@ -199,7 +198,8 @@ public class NotificationJourneyTest extends BaseTest {
     @Test
     public void TC285_Notify_Deeplink_Events_Switches_To_Events_Tab() {
         notifyAndTap("Upcoming events", "deeplink", "aikyam://events");
-        assertTab("tab.events");
+        assertTab("tab.explore");
+        Assert.assertTrue("The Events section must be open", links.waitForEventsSection(LAND));
     }
 
     @Test
@@ -371,7 +371,6 @@ public class NotificationJourneyTest extends BaseTest {
     public void TC312_Notify_PostId_Wins_Over_Screen_Events() {
         notifyAndTap("Post update", "postId", UNKNOWN, "screen", "events");
         Assert.assertTrue("postId must win - the post screen (error state) must open", links.isPostErrorShown(LAND));
-        Assert.assertFalse("screen=events must lose", links.isTabSelected("tab.events"));
     }
 
     // =========================================================================

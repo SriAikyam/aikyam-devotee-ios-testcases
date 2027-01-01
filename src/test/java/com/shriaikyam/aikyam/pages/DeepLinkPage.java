@@ -89,6 +89,16 @@ public class DeepLinkPage extends BasePage {
         }
     }
 
+    /** Present with a non-empty frame inside the window. For elements the driver reports as not
+     * displayed although they are on screen (an id on a SwiftUI wrapper, e.g. apps.card.*). */
+    public boolean waitOnScreen(By locator, Duration timeout) {
+        int height = driver.manage().window().getSize().getHeight();
+        return poll(() -> driver.findElements(locator).stream().anyMatch(e -> {
+            org.openqa.selenium.Rectangle r = e.getRect();
+            return r.getWidth() > 0 && r.getHeight() > 0 && r.getY() >= 0 && r.getY() < height;
+        }), timeout);
+    }
+
     public boolean isShown(By locator) {
         return waitFor(locator, Duration.ofSeconds(2));
     }
@@ -134,8 +144,18 @@ public class DeepLinkPage extends BasePage {
      * XCUITest reports as selected=true. A single read, no wait: as cheap for a negative check
      * as for a positive one. */
     public boolean isTabSelected(String tabId) {
-        return driver.findElements(idOrLabel(tabId, TAB_LABELS.get(tabId))).stream()
+        return driver.findElements(tabBarButton(tabId, TAB_LABELS.get(tabId))).stream()
                 .anyMatch(e -> "true".equals(e.getAttribute("selected")));
+    }
+
+    /** Events is no longer a tab: its link selects Explore with the Events section open. */
+    public boolean isEventsSectionSelected() {
+        return isTabSelected("tab.explore") && driver.findElements(AppiumBy.accessibilityId("explore.tab.events")).stream()
+                .anyMatch(e -> "true".equals(e.getAttribute("selected")));
+    }
+
+    public boolean waitForEventsSection(Duration timeout) {
+        return poll(this::isEventsSectionSelected, timeout);
     }
 
     public boolean waitForTabSelected(String tabId, Duration timeout) {
@@ -144,6 +164,11 @@ public class DeepLinkPage extends BasePage {
 
     public boolean isBackShownNow() {
         // The iOS back button carries name="chevron.left" and label="Back"; match by label.
+        // The Explore tab's own search bar carries a Back (common.back) that closes the in-tab search;
+        // it is part of the tab root, not a pushed screen.
+        if (isTabSelected("tab.explore")) {
+            return isDisplayedNow(driver, AppiumBy.iOSNsPredicateString("label == 'Back' AND name != 'common.back'"));
+        }
         return isDisplayedNow(driver, byText("Back"));
     }
 

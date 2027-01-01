@@ -152,6 +152,8 @@ public class TempleAdminPage extends BasePage {
     }
 
     public boolean tapSave() {
+        // On a small screen the keyboard sits over Save Changes (enabled, but not displayed).
+        hideKeyboardIfShown();
         return isSaveEnabled() && tapFirstVisible(saveAction);
     }
 

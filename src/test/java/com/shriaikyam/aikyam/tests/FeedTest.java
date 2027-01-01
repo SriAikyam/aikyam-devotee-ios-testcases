@@ -190,6 +190,7 @@ public class FeedTest extends BaseTest {
         FeedPage feedPage = new FeedPage(driver);
 
         feedPage.waitUntilLoaded();
+        Assert.assertTrue("A post's action row should scroll into view", feedPage.scrollToPostActions());
         String before = feedPage.captureNumericCountsSignature();
         feedPage.tapFirstNamaskaraAction();
 

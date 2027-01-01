@@ -62,10 +62,10 @@ public class SettingsTest extends BaseTest {
 
         Assert.assertTrue("About Aikyam -> Open Source Licenses should be reachable",
                 settingsPage.openOpenSourceLicensesFromAboutAikyam());
-        Assert.assertTrue("Open Source Licenses screen should be visible",
-                settingsPage.isDestinationTitleVisible("Open Source Licenses"));
-        // Two levels deep (About Aikyam -> Open source licences) - two pops needed.
-        settingsPage.navigateBack();
+        Assert.assertTrue("The licenses page (shriaikyam.com legal) should open in the in-app browser",
+                settingsPage.isLicensesWebSheetVisible());
+        // The sheet closes with Done; About Aikyam then needs one pop.
+        Assert.assertTrue("The web sheet should close with Done", settingsPage.dismissWebSheet());
         settingsPage.navigateBack();
     }
 

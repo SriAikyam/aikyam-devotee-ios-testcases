@@ -18,14 +18,10 @@ public class HomePage extends BasePage {
     private final By sevasBottomNav = idOrLabel("tab.sevas", "Sevas");
     private final By exploreBottomNav = idOrLabel("tab.explore", "Explore");
     private final By musicBottomNav = idOrLabel("tab.music", "Music");
-    private final By appsBottomNav = idOrLabel("tab.apps", "Apps");
-    // Confirmed live: the bottom nav's fifth slot currently reads "Events", not
-    // "Sevas" - Book Seva is on hold by a deliberate product decision (see
-    // BookSevaTest's class-level @Ignore), and this is what occupies that slot in
-    // its place today. Added alongside sevasBottomNav rather than replacing it, same
-    // as the rest of this codebase keeps on-hold locators intact instead of deleting
-    // them - re-enable is a one-line swap back if Sevas returns to this slot.
-    private final By eventsBottomNav = idOrLabel("tab.events", "Events");
+    private final By feedBottomNav = idOrLabel("tab.feed", "Feed");
+    // Apps is no longer a bottom tab: the Home header's grid button opens it as an
+    // overlay on the Home tab (HomeDeityHeader "home.apps"; close is "apps.back").
+    private final By appsButton = idOrLabel("home.apps", "Apps");
 
     public HomePage(IOSDriver driver) {
         super(driver);
@@ -66,12 +62,12 @@ public class HomePage extends BasePage {
         return isVisible(sevasBottomNav);
     }
 
-    public boolean isAppsTabVisible() {
-        return isVisible(appsBottomNav);
+    public boolean isFeedTabVisible() {
+        return isVisible(feedBottomNav);
     }
 
-    public boolean isEventsTabVisible() {
-        return isVisible(eventsBottomNav);
+    public boolean isAppsTabVisible() {
+        return isVisible(appsButton);
     }
 
     public void tapHomeTab() {
@@ -90,12 +86,21 @@ public class HomePage extends BasePage {
         tap(sevasBottomNav);
     }
 
-    public void tapAppsTab() {
-        tap(appsBottomNav);
+    public void tapFeedTab() {
+        tap(feedBottomNav);
     }
 
-    public void tapEventsTab() {
-        tap(eventsBottomNav);
+    /** Opens Apps from the Home header. The button only exists on the Home tab, so
+     * select Home first (a no-op when already there). */
+    public void tapAppsTab() {
+        tapHomeTab();
+        // The header exists twice (a pinned copy and the scrolling one): click the displayed one, and when
+        // XCUITest reports neither as displayed (it does once a Music screen has been up), the last one.
+        new org.openqa.selenium.support.ui.WebDriverWait(driver, DEFAULT_TIMEOUT)
+                .until(org.openqa.selenium.support.ui.ExpectedConditions.presenceOfElementLocated(appsButton));
+        java.util.List<org.openqa.selenium.WebElement> all = driver.findElements(appsButton);
+        all.stream().filter(org.openqa.selenium.WebElement::isDisplayed).findFirst()
+                .orElse(all.get(all.size() - 1)).click();
     }
 
     public int visibleBottomNavigationItemCount() {
@@ -113,19 +118,14 @@ public class HomePage extends BasePage {
         return pageSource != null && !pageSource.isBlank();
     }
 
-    // eventsBottomNav, not sevasBottomNav: this is the set of tabs actually expected
-    // on screen today. sevasBottomNav stays defined above (and still used directly by
-    // isSevasTabVisible()/tapSevasTab() for whenever Book Seva returns) but is
-    // deliberately excluded from "what should currently be visible" - confirmed live,
-    // its slot is occupied by Events now, and this list is what TC012's "all 5 items
-    // visible" check and isHomeBottomNavigationVisible() actually assert against.
+    // The devotee bar today is Home, Feed, Explore, Music (MainTabView.barTabIds).
+    // sevasBottomNav stays defined above for whenever Book Seva returns but is excluded.
     private List<By> bottomNavigationLocators() {
         return List.of(
                 homeBottomNav,
-                eventsBottomNav,
+                feedBottomNav,
                 exploreBottomNav,
-                musicBottomNav,
-                appsBottomNav
+                musicBottomNav
         );
     }
 

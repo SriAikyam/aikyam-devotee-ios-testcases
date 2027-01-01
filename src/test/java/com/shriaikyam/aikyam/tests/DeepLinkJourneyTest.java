@@ -218,9 +218,10 @@ public class DeepLinkJourneyTest extends BaseTest {
     private static final Duration SETTLE = Duration.ofSeconds(5);
     private static final String UNKNOWN = TestData.UNKNOWN_ID;
 
-    private void assertTabSwitch(String link, String tabId, boolean contentVisible) {
+    /** The content check runs only after the tab is selected: evaluating it as an argument raced the switch. */
+    private void assertTabSwitch(String link, String tabId, java.util.function.BooleanSupplier contentVisible) {
         Assert.assertTrue(link + " must select " + tabId, links.waitForTabSelected(tabId, LAND));
-        Assert.assertTrue(link + " must show the tab's content", contentVisible);
+        Assert.assertTrue(link + " must show the tab's content", contentVisible.getAsBoolean());
         Assert.assertFalse(link + " is a tab switch - nothing may be pushed", links.isBackShownNow());
     }
 
@@ -242,13 +243,13 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     public void TC255_Verify_Explore_Deep_Link_Switches_To_Explore_Tab_Not_Push_On_Home() {
         links.fire("aikyam://explore");
-        assertTabSwitch("aikyam://explore", "tab.explore", new ExplorePage(driver).isExploreVisible());
+        assertTabSwitch("aikyam://explore", "tab.explore", () -> new ExplorePage(driver).isExploreTabStripVisible());
     }
 
     @Test
     public void TC256_Verify_Music_Deep_Link_Switches_To_Music_Tab_Not_Push() {
         links.fire("aikyam://music");
-        assertTabSwitch("aikyam://music", "tab.music", new MusicPage(driver).waitForMusicVisible(LAND));
+        assertTabSwitch("aikyam://music", "tab.music", () -> new MusicPage(driver).waitForMusicVisible(LAND));
     }
 
     /** Bare aikyam://streams (no id) resolves to .liveTab: the Feed tab switched to the Live feed
@@ -268,7 +269,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     public void TC329_Verify_Community_And_Feed_Links_Switch_To_Feed_Tab() {
         for (String link : new String[] {"aikyam://community", "aikyam://feed"}) {
             links.fire("aikyam://events");
-            Assert.assertTrue("Precondition: Events tab selected", links.waitForTabSelected("tab.events", LAND));
+            Assert.assertTrue("Precondition: Explore on its Events section", links.waitForEventsSection(LAND));
             links.fire(link);
             Assert.assertTrue("Feed must be selected: " + link, links.waitForTabSelected("tab.feed", LAND));
             Assert.assertFalse("A tab switch pushes nothing: " + link, links.isBackShownNow());
@@ -286,7 +287,7 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     public void TC259_Verify_Events_Deep_Link_Switches_To_Events_Tab_Not_Push() {
         links.fire("aikyam://events");
-        assertTabSwitch("aikyam://events", "tab.events", new EventsPage(driver).isEventsScreenVisible());
+        assertTabSwitch("aikyam://events", "tab.explore", () -> links.isEventsSectionSelected() && new EventsPage(driver).isEventsScreenVisible());
     }
 
     @Test
@@ -295,11 +296,12 @@ public class DeepLinkJourneyTest extends BaseTest {
         // Apps is no longer a tab (iOS #948): the link opens the Apps grid as a layer on Home, with
         // its own Back (apps.back) - so unlike the other tab links, a Back button is expected here.
         Assert.assertTrue("aikyam://apps must select Home", links.waitForTabSelected("tab.home", LAND));
-        // Waits: the layer animates in, so an immediate isAppsScreenVisible() can miss it.
+        // The apps.card.* and apps.back ids sit on wrappers the driver reports as not displayed even
+        // though they are on screen, so check their frames instead.
         Assert.assertTrue("aikyam://apps must show the Apps grid",
-                links.waitFor(AppiumBy.accessibilityId("apps.card.panchang"), LAND)
-                        && links.isShown(AppiumBy.accessibilityId("apps.card.stotragalu")));
-        Assert.assertTrue("The Apps layer must offer its own Back", links.isShown(AppiumBy.accessibilityId("apps.back")));
+                links.waitOnScreen(AppiumBy.accessibilityId("apps.card.panchang"), LAND)
+                        && links.waitOnScreen(AppiumBy.accessibilityId("apps.card.stotragalu"), LAND));
+        Assert.assertTrue("The Apps layer must offer its own Back", links.waitOnScreen(AppiumBy.accessibilityId("apps.back"), LAND));
     }
 
     // -------------------------------------------------------------------------
@@ -479,10 +481,10 @@ public class DeepLinkJourneyTest extends BaseTest {
         Assume.assumeTrue(TestData.missing("eventId"), TestData.isSet(TestData.EVENT_ID));
         links.fire("aikyam://events/" + TestData.EVENT_ID);
         // This class runs on a devotee account: event details push onto the Events tab.
-        Assert.assertTrue("Event details must push onto Events", links.waitForTabSelected("tab.events", LAND));
+        Assert.assertTrue("Event details must push onto Explore", links.waitForTabSelected("tab.explore", LAND));
         Assert.assertTrue("Event details must offer Back", links.waitFor(links.byText("Back"), LAND));
         links.fire("aikyam://events");
-        Assert.assertTrue("Events must stay selected", links.isTabSelected("tab.events"));
+        Assert.assertTrue("Events must stay selected", links.waitForEventsSection(LAND));
         Assert.assertTrue("The Events root must show", new EventsPage(driver).isEventsScreenVisible());
         Assert.assertTrue("The pushed screen must be cleared", links.waitForBackGone(SETTLE));
     }
@@ -490,9 +492,8 @@ public class DeepLinkJourneyTest extends BaseTest {
     @Test
     public void TC307_Verify_Explore_Deep_Link_From_Non_Home_Tab_Switches_To_Explore() {
         links.fire("aikyam://events");
-        Assert.assertTrue("Start on the Events tab", links.waitForTabSelected("tab.events", LAND));
+        Assert.assertTrue("Start on Explore's Events section", links.waitForEventsSection(LAND));
         links.fire("aikyam://explore");
-        assertTabSwitch("aikyam://explore", "tab.explore", new ExplorePage(driver).isExploreVisible());
-        Assert.assertFalse("Events must no longer be selected", links.isTabSelected("tab.events"));
+        assertTabSwitch("aikyam://explore", "tab.explore", () -> new ExplorePage(driver).isExploreTabStripVisible());
     }
 }

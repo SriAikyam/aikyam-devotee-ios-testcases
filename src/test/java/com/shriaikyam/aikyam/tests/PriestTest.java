@@ -84,6 +84,8 @@ public class PriestTest extends BaseTest {
 
     @Test
     public void TC164_Verify_Priest_Events_Tab_Opens() {
+        Assume.assumeTrue(DeviceControl.SIMULATOR_ONLY_SEEDED_ACCOUNT, DeviceControl.isSimulator());
+        switchToTempleAccount();
         PriestPage priestPage = new PriestPage(driver);
         priestPage.tapEventsTab();
 
@@ -93,13 +95,16 @@ public class PriestTest extends BaseTest {
         );
     }
 
+    /** The Apps and Services placeholder tabs ("Coming Soon") are hidden from the priest bar on iOS
+     * (MainTabView.showsPriestPlaceholderTabs = false): the bar is Temple, Orders, Events. */
     @Test
-    public void TC166_Verify_Priest_Apps_Tab_Shows_Coming_Soon() {
+    public void TC166_Verify_Priest_Bar_Hides_The_Apps_And_Services_Placeholders() {
         Assume.assumeTrue(DeviceControl.SIMULATOR_ONLY_SEEDED_ACCOUNT, DeviceControl.isSimulator());
+        switchToTempleAccount();
         PriestPage priestPage = new PriestPage(driver);
-        priestPage.tapAppsTab();
 
-        Assert.assertTrue("Apps should be marked Coming Soon", priestPage.isAppsComingSoonVisible());
+        Assert.assertTrue("The priest bar should show Temple, Orders and Events", priestPage.isPriestBottomNavVisible());
+        Assert.assertTrue("Apps and Services must not be in the priest bar", priestPage.arePlaceholderTabsHidden());
     }
 
     /** Regression test - see class doc. Reached via the priest Settings screen (not the
@@ -107,13 +112,15 @@ public class PriestTest extends BaseTest {
     @Test
     public void TC168_Verify_Priest_Settings_Order_History_Does_Not_Show_Session_Error() {
         Assume.assumeTrue(DeviceControl.SIMULATOR_ONLY_SEEDED_ACCOUNT, DeviceControl.isSimulator());
+        switchToTempleAccount();
         ProfilePage profilePage = new ProfilePage(driver);
         PriestSettingsPage priestSettingsPage = new PriestSettingsPage(driver);
 
+        // The temple context no longer lists Order History (it moved to the Orders tab, TC163), so what
+        // is left to guard here is that the temple Settings opens without the raw session error.
         Assert.assertTrue("Priest Settings should open", profilePage.openSettingsHub());
-        Assert.assertTrue("Order History should be reachable", priestSettingsPage.openOrderHistory());
         Assert.assertFalse(
-                "Order History should show order data or a designed empty state, not a raw session error",
+                "Priest Settings should show its sections, not a raw session error",
                 priestSettingsPage.isTempleContextErrorVisible()
         );
     }
@@ -131,5 +138,11 @@ public class PriestTest extends BaseTest {
         Assert.assertTrue("Settings hub should open", profilePage.openSettingsHub());
         Assert.assertTrue("Personal account should be selectable",
                 settingsPage.switchToPersonalAccount());
+    }
+
+    /** Each test opens a fresh session and the app reopens on the personal account. */
+    private void switchToTempleAccount() {
+        Assert.assertTrue("Settings hub should open", new ProfilePage(driver).openSettingsHub());
+        Assert.assertTrue("Temple account should be selectable", new SettingsPage(driver).switchToTempleAccount());
     }
 }

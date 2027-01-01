@@ -27,7 +27,8 @@ public class MediaPage extends BasePage {
     private final By saveIcon = feedButtonStartingWith("bookmark");
     private final By commentAction = id("feed.post.comment");
     private final By commentIcon = feedButtonStartingWith("comment");
-    private final By namaskaraAction = id("feed.post.namaskara");
+    // Namaskara is the like action (feed.post.like), as in FeedPage.
+    private final By namaskaraAction = id("feed.post.like");
     private final By namaskaraIcon = feedButtonStartingWith("Namaskara3");
 
     public MediaPage(IOSDriver driver) {
@@ -89,7 +90,8 @@ public class MediaPage extends BasePage {
     }
 
     public boolean isNamaskaraActionVisible() {
-        return isAnyVideoLocatorVisible(namaskaraAction, namaskaraIcon);
+        // A post's image now fills the first screen, so its action row sits below the fold.
+        return isAnyVideoLocatorVisible(namaskaraAction, namaskaraIcon) || scrollUntilVisible(3, namaskaraAction);
     }
 
     public boolean isMediaAvailableAfterScroll() {

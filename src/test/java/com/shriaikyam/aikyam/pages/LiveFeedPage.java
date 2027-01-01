@@ -13,15 +13,15 @@ import java.util.regex.Pattern;
 /** Home feed's Live filter: the YouTube live stream cards (FeedYoutubeStreamCard). */
 public class LiveFeedPage extends BasePage {
 
-    // The chip reads "Live, Live" (its circle and caption); older builds had the identifier. Not a bare
+    // The chip reads "LIVE, LIVE" (case varies by build) (its circle and caption); older builds had the identifier. Not a bare
     // "Live": the temple home's Live tab is kept in the tree while hidden and would be tapped instead.
     private final By liveFilter = AppiumBy.iOSNsPredicateString(
-            "name == 'feed.filter.live' OR (type == 'XCUIElementTypeButton' AND label == 'Live, Live')");
+            "name == 'feed.filter.live' OR (type == 'XCUIElementTypeButton' AND label ==[c] 'Live, Live')");
     private final By liveNow = byExactText("LIVE NOW");
     private final By noLiveEvents = byExactText("No live events");
     // #687: a card's thumbnail is one button, "<temple>, Live, <n> viewer(s)[, <activity>]".
     private final By cardThumbnail = AppiumBy.iOSNsPredicateString(
-            "type == 'XCUIElementTypeButton' AND label CONTAINS ', Live, ' AND label CONTAINS ' viewer'");
+            "type == 'XCUIElementTypeButton' AND label CONTAINS[c] ', Live, ' AND label CONTAINS ' viewer'");
 
     public LiveFeedPage(IOSDriver driver) {
         super(driver);
