@@ -33,7 +33,8 @@ public class FeedPage {
 
     private final IOSDriver driver;
 
-    private final By homeAction = BasePage.idOrLabel("tab.home", "Home");
+    // The feed has its own tab now; Home is the Panchang/Mantra screen and has no posts.
+    private final By feedTabAction = BasePage.idOrLabel("tab.feed", "Feed");
     // Namaskara IS the like action; there is no separate Like control.
     private final By namaskaraAction = AppiumBy.accessibilityId("feed.post.like");
     private final By commentAction = AppiumBy.accessibilityId("feed.post.comment");
@@ -82,7 +83,7 @@ public class FeedPage {
             return;
         }
 
-        if (tapHomeIfVisible() && searchFeedItemInViewport()) {
+        if (tapFeedTabIfVisible() && searchFeedItemInViewport()) {
             return;
         }
 
@@ -92,7 +93,7 @@ public class FeedPage {
             if (isAnyFeedItemVisible()) {
                 return;
             }
-            if (tapHomeIfVisible() && searchFeedItemInViewport()) {
+            if (tapFeedTabIfVisible() && searchFeedItemInViewport()) {
                 return;
             }
         }
@@ -276,7 +277,7 @@ public class FeedPage {
         // A prior test can leave a detail screen pushed onto the Home tab's own stack;
         // re-tapping the active Home tab only scrolls to top, it does not pop. Back out first,
         // until the tab bar (and with it the feed root) is reachable again.
-        for (int attempt = 0; attempt < 6 && visibleElements(homeAction).isEmpty(); attempt++) {
+        for (int attempt = 0; attempt < 6 && visibleElements(feedTabAction).isEmpty(); attempt++) {
             try {
                 BasePage.navigateBack(driver);
             } catch (RuntimeException ignored) {
@@ -284,7 +285,7 @@ public class FeedPage {
             }
         }
 
-        tapHomeIfVisible();
+        tapFeedTabIfVisible();
         for (int attempt = 0; attempt < 4; attempt++) {
             if (tapFirstVisible(createPostAction)) {
                 return true;
@@ -334,12 +335,26 @@ public class FeedPage {
      * a Text inside the SwiftUI Button, so it surfaces only as the last ", "-separated part of
      * the button's label (absent when zero). Used to prove a tap actually changed something
      * real, not just that the feed didn't crash. */
+    /** A post's image fills the first screen, so its action row (Like, Comments, Share, Save) is below the fold. */
+    public boolean scrollToPostActions() {
+        for (int attempt = 0; attempt <= 3; attempt++) {
+            if (!visibleElements(namaskaraAction).isEmpty()) {
+                return true;
+            }
+            swipeUp();
+        }
+        return false;
+    }
+
     public String captureNumericCountsSignature() {
         List<String> counts = new ArrayList<>();
         for (By locator : List.of(namaskaraAction, commentAction, shareAction)) {
             for (WebElement element : visibleElements(locator)) {
                 try {
-                    counts.add(countFromLabel(element.getAttribute("label")));
+                    // The Like button shows no count at all until it has some; its Selected state is what
+                    // the tap flips, so it is part of the signature.
+                    counts.add(countFromLabel(element.getAttribute("label"))
+                            + ("true".equals(element.getAttribute("selected")) ? "*" : ""));
                 } catch (StaleElementReferenceException ignored) {
                     // Re-rendered mid-read; the caller's wait retries.
                 }
@@ -462,9 +477,9 @@ public class FeedPage {
         if (!visibleElements(locator).isEmpty()) {
             return true;
         }
-        // Re-tapping the already-selected Home tab scrolls the feed to the top
+        // Re-tapping the already-selected Feed tab scrolls the feed to the top
         // (SmoothFeedView's tabReselectGeneration handler) - try it before swiping.
-        tapHomeIfVisible();
+        tapFeedTabIfVisible();
         if (!visibleElements(locator).isEmpty()) {
             return true;
         }
@@ -971,9 +986,9 @@ public class FeedPage {
         return waitForActionGone(unmuteAction) && findAnyAction(List.of(muteAction));
     }
 
-    private boolean tapHomeIfVisible() {
+    private boolean tapFeedTabIfVisible() {
         try {
-            WebElement homeElement = firstVisibleAction(List.of(homeAction));
+            WebElement homeElement = firstVisibleAction(List.of(feedTabAction));
             if (homeElement != null) {
                 homeElement.click();
                 new WebDriverWait(driver, DEFAULT_TIMEOUT)

@@ -79,7 +79,8 @@ public class MusicPage extends BasePage {
     private static final Duration CATALOGUE_TIMEOUT = Duration.ofSeconds(45);
 
     public boolean isMusicScreenVisible() {
-        return isAnyVisible(musicHeaderTitle);
+        // Music's root has no nav-bar title any more; its section headers / track rows are the content.
+        return isAnyVisible(musicHeaderTitle, seeAllAction, id("music.track.row"));
     }
 
     public boolean waitForMusicVisible(Duration timeout) {
@@ -293,7 +294,9 @@ public class MusicPage extends BasePage {
         } catch (RuntimeException ignored) {
             return false;
         }
-        return isAnyVisible(subScreenBack) && !isVisibleNow(seeAllAction);
+        // The section screen covers Music home without removing it, so the home's See All labels stay in
+        // the tree; the section's own Back (which Music home does not draw) is the signal.
+        return isAnyVisible(subScreenBack);
     }
 
     private List<String> browsableItemDescriptions() {

@@ -2,6 +2,7 @@ package com.shriaikyam.aikyam.tests;
 
 import com.shriaikyam.aikyam.base.BaseTest;
 import com.shriaikyam.aikyam.pages.EventsPage;
+import com.shriaikyam.aikyam.pages.ExplorePage;
 import com.shriaikyam.aikyam.pages.HomePage;
 import org.junit.Assert;
 import org.junit.Before;
@@ -9,17 +10,21 @@ import org.junit.Test;
 import org.junit.Ignore;
 
 /**
- * Events (bottom nav → Events).
+ * Events (Explore → Events tab; devotees no longer have an Events bottom tab).
  */
 public class EventsTest extends BaseTest {
 
     /** Same convention as MusicTest: enter from Home so a previous test's leftover
-     * screen state can never be mistaken for Events failing to load. */
+     * screen state can never be mistaken for Events failing to load. Events is a tab
+     * of the Explore strip now. */
     @Before
     public void enterEventsFromHome() {
         HomePage homePage = new HomePage(driver);
         homePage.tapHomeTab();
-        homePage.tapEventsTab();
+        homePage.tapExploreTab();
+        ExplorePage explorePage = new ExplorePage(driver);
+        explorePage.waitUntilTabStripLoaded();
+        Assert.assertTrue("Events should be selectable in Explore", explorePage.selectEntityTab("Events"));
     }
 
     @Test

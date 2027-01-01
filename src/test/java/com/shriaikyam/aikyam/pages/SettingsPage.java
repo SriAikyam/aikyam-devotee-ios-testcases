@@ -96,6 +96,22 @@ public class SettingsPage extends BasePage {
         return scrollUntilVisible(row) && tapFirstVisible(row);
     }
 
+    /** Open Source Licenses is shriaikyam.com's Legal page in an in-app Safari sheet (Done + address bar),
+     * not a native screen with a title. */
+    public boolean isLicensesWebSheetVisible() {
+        try {
+            waitForAnyVisible(AppiumBy.iOSNsPredicateString(
+                    "type == 'XCUIElementTypeButton' AND name == 'URL' AND value CONTAINS 'shriaikyam.com'"));
+            return true;
+        } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
+    public boolean dismissWebSheet() {
+        return tapFirstVisible(AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeButton' AND (name == 'Done' OR label == 'Close')"));
+    }
+
     public boolean isDestinationTitleVisible(String title) {
         try {
             waitForAnyVisible(text(IOS_TITLES.getOrDefault(title, title)));
@@ -202,7 +218,9 @@ public class SettingsPage extends BasePage {
      * own identifier; the display name is the fallback for builds that predate it. */
     public boolean switchToTempleAccount() {
         openAccountSwitcherIfClosed();
-        return tapFirstVisible(id("accountSwitcher.temple"), textContains("Temple"));
+        return tapFirstVisible(id("accountSwitcher.temple"),
+                AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeButton' AND label CONTAINS[c] ', Temple account'"),
+                textContains("Temple"));
     }
 
     /** Two different switchers, one per role, and only one of them carries identifiers.
@@ -233,12 +251,19 @@ public class SettingsPage extends BasePage {
                 "label CONTAINS[c] " + v + " OR name CONTAINS[c] " + v);
     }
 
+    /** The Settings hub lists the accounts inline ("<name>, Personal account" / "<name>, Temple account")
+     * under a "Switch account" header; older builds opened them from the header capsule instead. */
+    private By inlineAccountRows() {
+        return AppiumBy.iOSNsPredicateString("type == 'XCUIElementTypeButton' AND "
+                + "(label CONTAINS[c] ', Personal account' OR label CONTAINS[c] ', Temple account')");
+    }
+
     public boolean isSwitchAccountSectionVisible() {
-        return isAnyVisible(accountSwitcherCapsule);
+        return isAnyVisible(accountSwitcherCapsule, inlineAccountRows());
     }
 
     private void openAccountSwitcherIfClosed() {
-        if (isVisibleNow(id("accountSwitcher.personal"), id("accountSwitcher.temple"))) {
+        if (isVisibleNow(id("accountSwitcher.personal"), id("accountSwitcher.temple"), inlineAccountRows())) {
             return;
         }
         tapFirstVisible(accountSwitcherCapsule);

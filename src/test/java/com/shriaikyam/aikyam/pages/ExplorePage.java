@@ -73,6 +73,11 @@ public class ExplorePage extends BasePage {
         waitForAnyVisible(mapToggle, listToggle);
     }
 
+    /** Explore is up whichever entity tab it last had (the selection survives sessions): its tab strip shows. */
+    public boolean isExploreTabStripVisible() {
+        return isAnyVisible(templesEntityTab);
+    }
+
     public boolean isExploreVisible() {
         return isAnyVisible(mapToggle) && isAnyVisible(listToggle);
     }

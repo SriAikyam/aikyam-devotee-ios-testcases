@@ -20,7 +20,7 @@ public class LiveCardAccessibilityTest extends BaseTest {
 
     @Before
     public void openLiveFeed() {
-        new HomePage(driver).tapHomeTab();
+        new HomePage(driver).tapFeedTab();    // the Live filter is in the Feed, not on Home
         live = new LiveFeedPage(driver);
         Assert.assertTrue("The Live filter should open its list", live.openLiveFeed());
         Assume.assumeFalse("Skipping: no live streams right now", live.hasNoLiveEvents());
@@ -33,9 +33,9 @@ public class LiveCardAccessibilityTest extends BaseTest {
                 thumbnail);
         String label = thumbnail.getAttribute("label");
         Assert.assertTrue("Label should start with the temple name, then Live: " + label,
-                label.matches("[^,].*, Live, .+"));
+                label.matches("(?i)[^,].*, Live, .+"));
         Assert.assertTrue("Label should give the viewer count in words ('<n> viewers' or '1 viewer'): " + label,
-                label.matches(".*, Live, (1 viewer|\\S+ viewers)(, .*)?"));
+                label.matches("(?i).*, Live, (1 viewer|\\S+ viewers)(, .*)?"));
     }
 
     @Test

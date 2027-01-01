@@ -2,7 +2,6 @@ package com.shriaikyam.aikyam.tests;
 
 import com.shriaikyam.aikyam.base.BaseTest;
 import com.shriaikyam.aikyam.pages.AppsPage;
-import com.shriaikyam.aikyam.pages.BookSevaPage;
 import com.shriaikyam.aikyam.pages.ExplorePage;
 import com.shriaikyam.aikyam.pages.FeedPage;
 import com.shriaikyam.aikyam.pages.HomePage;
@@ -67,10 +66,10 @@ public class HomeTest extends BaseTest {
         ExplorePage explorePage = new ExplorePage(driver);
 
         homePage.waitUntilLoaded();
-        tapAndVerify(homePage::tapExploreTab, explorePage::isExploreVisible);
+        tapAndVerify(homePage::tapExploreTab, explorePage::isExploreTabStripVisible);
 
-        Assert.assertTrue("Explore tab should actually load the Explore screen (Map/List toggle), not just keep the bottom nav visible",
-                explorePage.isExploreVisible());
+        Assert.assertTrue("Explore tab should actually load the Explore screen (tab strip), not just keep the bottom nav visible",
+                explorePage.isExploreTabStripVisible());
     }
 
     /** Upgraded from "bottom nav still visible" to confirming Music's own destination
@@ -92,14 +91,14 @@ public class HomeTest extends BaseTest {
      * content (Stotragalu/Panchang cards) actually rendered. */
     @Category(P0.class)
     @Test
-    public void TC011_Verify_Apps_Tab_Opens_Apps_Screen() {
+    public void TC011_Verify_Apps_Button_Opens_Apps_Screen() {
         HomePage homePage = new HomePage(driver);
         AppsPage appsPage = new AppsPage(driver);
 
         homePage.waitUntilLoaded();
         tapAndVerify(homePage::tapAppsTab, appsPage::isAppsScreenVisible);
 
-        Assert.assertTrue("Apps tab should actually load its feature cards, not just keep the bottom nav visible",
+        Assert.assertTrue("The Home header Apps button should load the Apps feature cards",
                 appsPage.isAppsScreenVisible());
     }
 
@@ -110,7 +109,7 @@ public class HomeTest extends BaseTest {
 
         homePage.waitUntilLoaded();
 
-        Assert.assertEquals("Bottom navigation should expose five visible items", 5, homePage.visibleBottomNavigationItemCount());
+        Assert.assertEquals("Bottom navigation should expose four visible items (Home, Feed, Explore, Music)", 4, homePage.visibleBottomNavigationItemCount());
     }
 
     /** Upgraded to assert each tab's own destination content along the cycle, not
@@ -120,31 +119,25 @@ public class HomeTest extends BaseTest {
         HomePage homePage = new HomePage(driver);
         ExplorePage explorePage = new ExplorePage(driver);
         MusicPage musicPage = new MusicPage(driver);
-        BookSevaPage bookSevaPage = new BookSevaPage(driver);
         AppsPage appsPage = new AppsPage(driver);
         FeedPage feedPage = new FeedPage(driver);
 
         homePage.waitUntilLoaded();
 
-        tapAndVerify(homePage::tapExploreTab, explorePage::isExploreVisible);
-        Assert.assertTrue("Explore should load mid-cycle", explorePage.isExploreVisible());
+        tapAndVerify(homePage::tapExploreTab, explorePage::isExploreTabStripVisible);
+        Assert.assertTrue("Explore should load mid-cycle", explorePage.isExploreTabStripVisible());
 
         tapAndVerify(homePage::tapMusicTab, musicPage::isMusicScreenVisible);
         Assert.assertTrue("Music should load mid-cycle", musicPage.isMusicScreenVisible());
 
-        // The fifth slot is visited so the cycle really covers all five tabs. It was
-        // Sevas; confirmed live it is now Events (Seva is on hold - see BookSevaTest),
-        // so tapEventsTab() is what actually reaches that destination today. Content
-        // there isn't asserted - this test is about navigation reaching each
-        // destination, not about what any one of them renders.
-        tapAndVerify(homePage::tapEventsTab, homePage::isHomeBottomNavigationVisible);
+        tapAndVerify(homePage::tapFeedTab, feedPage::isAnyFeedItemVisible);
+        Assert.assertTrue("Feed should load mid-cycle", feedPage.isAnyFeedItemVisible());
 
         tapAndVerify(homePage::tapAppsTab, appsPage::isAppsScreenVisible);
         Assert.assertTrue("Apps should load mid-cycle", appsPage.isAppsScreenVisible());
 
-        tapAndVerify(homePage::tapHomeTab, feedPage::isAnyFeedItemVisible);
+        homePage.tapHomeTab();
         Assert.assertTrue("Bottom navigation should remain visible after cycling all tabs", homePage.isHomeBottomNavigationVisible());
-        Assert.assertTrue("Home should load feed content at the end of the cycle", feedPage.isAnyFeedItemVisible());
     }
 
 }

@@ -81,6 +81,12 @@ public class StoriesPage {
         List<WebElement> all = visible(personCircle);
         all.removeIf(e -> {
             try {
+                // A person circle's label is "<initial>, <name>"; a followed temple's is just its name
+                // and scopes the Feed to that temple (often empty), which these tests don't cover.
+                String label = e.getAttribute("label");
+                if (label == null || !label.contains(", ")) {
+                    return true;
+                }
                 Rectangle r = e.getRect();
                 return r.getX() < bounds[0] || r.getX() + r.getWidth() > bounds[1];
             } catch (StaleElementReferenceException gone) {
@@ -181,6 +187,13 @@ public class StoriesPage {
         return true;
     }
 
+    /** Followed temples sit between the fixed chips and the people, so the people are off-screen at the start. */
+    public void scrollToPersonCircles() {
+        for (int i = 0; i < 4 && visibleCircleNames().isEmpty() && tapScrollRight(); i++) {
+            // each tap pages the strip one screen
+        }
+    }
+
     public boolean isScrollLeftVisible() {
         return arrow(scrollLeft) != null;
     }
@@ -250,14 +263,22 @@ public class StoriesPage {
      * (AppColor.primarySelection #EC496C, 2pt stroke on the 58pt circle's edge). */
     public boolean hasSelectedRing(String name) {
         Rectangle column = ringAnchor(name);
+        if (column == null) {
+            return false; // scrolled out of the strip: no ring on screen
+        }
         BufferedImage img = screenshot();
         double scale = img.getWidth() / (double) driver.manage().window().getSize().getWidth();
         double cx = column.getX() + column.getWidth() / 2.0;
-        double cy = column.getY() + CIRCLE_DIAMETER / 2.0;
-        // Probe the circle's leftmost edge band, outside the 52pt avatar it surrounds.
+        // Probe the circle's leftmost edge band, outside the 52pt avatar it surrounds. A selected person
+        // circle grows its column upwards, so scan down the column's top instead of assuming the centre.
         int px = (int) ((cx - CIRCLE_DIAMETER / 2.0) * scale);
-        int py = (int) (cy * scale);
-        return hasColour(img, px, py, (int) Math.max(2, 2 * scale), 236, 73, 108, 50);
+        for (int dy = 0; dy <= CIRCLE_DIAMETER; dy += 2) {
+            int py = (int) ((column.getY() + dy) * scale);
+            if (hasColour(img, px, py, (int) Math.max(2, 2 * scale), 236, 73, 108, 50)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The column button of the named circle; the circle sits at its top, centred. */
@@ -274,9 +295,6 @@ public class StoriesPage {
             return l.get(0).getRect();
         }
         WebElement e = avatar(name);
-        if (e == null) {
-            throw new IllegalStateException("circle not visible: " + name);
-        }
-        return e.getRect();
+        return e == null ? null : e.getRect();
     }
 }

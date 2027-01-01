@@ -14,7 +14,9 @@ import java.time.Duration;
 public class NotificationsPage extends BasePage {
 
     private final By settingsRowLabel = text("Notifications");
-    private final By settingsSwitch = id("settings.notifications.toggle");
+    // The Settings hub has one switch; fall back to its type if the identifier is not surfaced.
+    private final By settingsSwitch = AppiumBy.iOSNsPredicateString(
+            "name == 'settings.notifications.toggle' OR type == 'XCUIElementTypeSwitch'");
     private final By permissionDialogDeny = AppiumBy.iOSClassChain(
             "**/XCUIElementTypeAlert/**/XCUIElementTypeButton[`label == \"Don’t Allow\" OR label == \"Don't Allow\"`]");
 

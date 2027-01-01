@@ -13,8 +13,14 @@ import java.util.Collections;
 public class AppsPage extends BasePage {
 
     // AppsView: the two live hero cards and the static "coming soon" catalogue.
-    private final By stotragaluCard = idOrText("apps.card.stotragalu", "Stotragalu");
-    private final By panchangCard = idOrText("apps.card.panchang", "Panchang");
+    // Each hero card is one Button labelled "<eyebrow>, <title>, ..., View <title>"; the apps.card.* id sits
+    // on a wrapper the driver reports as not displayed, so match the button by its CTA.
+    private final By stotragaluCard = AppiumBy.iOSNsPredicateString(
+            "name == 'apps.card.stotragalu' OR label == 'Stotragalu' OR "
+                    + "(type == 'XCUIElementTypeButton' AND label CONTAINS 'View Stotragalu')");
+    private final By panchangCard = AppiumBy.iOSNsPredicateString(
+            "name == 'apps.card.panchang' OR label == 'Panchang' OR "
+                    + "(type == 'XCUIElementTypeButton' AND label CONTAINS 'View Panchang')");
     private final By exploreMoreDivider = id("apps.divider");
     // Every ComingSoonRow shares one id; the row is a single combined element.
     private final By comingSoonRow = id("apps.comingsoon");
@@ -26,12 +32,34 @@ public class AppsPage extends BasePage {
         super(driver);
     }
 
+    /** On screen by frame: the driver reports the hero cards as not displayed although they are drawn. */
+    private boolean cardOnScreen(By card) {
+        int height = driver.manage().window().getSize().getHeight();
+        return driver.findElements(card).stream().anyMatch(e -> {
+            org.openqa.selenium.Rectangle r = e.getRect();
+            return r.getWidth() > 0 && r.getHeight() > 0 && r.getY() >= 0 && r.getY() < height;
+        });
+    }
+
+    private boolean waitForCards(boolean both) {
+        try {
+            return new org.openqa.selenium.support.ui.WebDriverWait(driver, DEFAULT_TIMEOUT)
+                    .ignoring(org.openqa.selenium.StaleElementReferenceException.class)
+                    .until(d -> both ? cardOnScreen(stotragaluCard) && cardOnScreen(panchangCard)
+                            : cardOnScreen(stotragaluCard) || cardOnScreen(panchangCard));
+        } catch (RuntimeException timeout) {
+            return false;
+        }
+    }
+
     public void waitUntilLoaded() {
-        waitForAnyVisible(stotragaluCard, panchangCard);
+        if (!waitForCards(false)) {
+            throw new org.openqa.selenium.TimeoutException("Apps hero cards did not appear");
+        }
     }
 
     public boolean isAppsScreenVisible() {
-        return isAnyVisible(stotragaluCard) && isAnyVisible(panchangCard);
+        return waitForCards(true);
     }
 
     public boolean isExploreMoreDividerVisible() {
@@ -42,12 +70,27 @@ public class AppsPage extends BasePage {
         return isAnyVisible(comingSoonRow);
     }
 
+    private boolean tapCard(By card) {
+        if (!waitForCards(false)) {
+            return false;
+        }
+        int height = driver.manage().window().getSize().getHeight();
+        for (org.openqa.selenium.WebElement e : driver.findElements(card)) {
+            org.openqa.selenium.Rectangle r = e.getRect();
+            if (r.getWidth() > 0 && r.getHeight() > 0 && r.getY() >= 0 && r.getY() < height) {
+                e.click();
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean openStotragalu() {
-        return tapFirstVisible(stotragaluCard);
+        return tapCard(stotragaluCard);
     }
 
     public boolean openPanchang() {
-        return tapFirstVisible(panchangCard);
+        return tapCard(panchangCard);
     }
 
     public boolean waitForMiniAppWebViewToLoad() {

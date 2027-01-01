@@ -67,8 +67,12 @@ public class PriestPage extends BasePage {
     }
 
     public boolean isPriestBottomNavVisible() {
-        return isAnyVisible(temple) && isAnyVisible(orders) && isAnyVisible(events)
-                && isAnyVisible(services) && isAnyVisible(apps);
+        // Services and Apps are placeholder tabs iOS keeps out of the bar (showsPriestPlaceholderTabs = false).
+        return isAnyVisible(temple) && isAnyVisible(orders) && isAnyVisible(events);
+    }
+
+    public boolean arePlaceholderTabsHidden() {
+        return !isVisibleNow(apps) && !isVisibleNow(services);
     }
 
     public void tapTempleTab() {
